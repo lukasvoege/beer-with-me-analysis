@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beer With Me Wrapped</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍺</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #16100c;
+    --ink: #f6efe6;
+    --accent: #ffb20a;
+    --foam: #f4ecdf;
+    --stout: #16100c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Sora, "Avenir Next", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    transition: background .45s ease, color .45s ease;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: var(--accent); color: #1c120c; }
+  #grain {
+    position: fixed; inset: -20%; pointer-events: none; z-index: 8; opacity: .22;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>");
+  }
+  #bubbles { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #loader, #show { position: fixed; inset: 0; z-index: 1; }
+  #loader[hidden], #show[hidden], #curtain[hidden] { display: none !important; }
+  #loader { overflow: auto; padding: 7vh 6vw 8vh; }
+  .loader-inner { width: min(980px, 100%); margin: 0 auto; }
+  .eyebrow, .kicker {
+    font-family: Sora, sans-serif;
+    font-size: .78rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    opacity: .72;
+    margin: 0;
+  }
+  #loader h1 {
+    font-family: Fraunces, "Iowan Old Style", Palatino, serif;
+    font-weight: 560;
+    font-optical-sizing: auto;
+    font-size: clamp(4.8rem, 13vw, 9.2rem);
+    letter-spacing: -.055em;
+    line-height: .82;
+    margin: 8px 0 12px;
+  }
+  .sub {
+    font-family: Fraunces, Palatino, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+    line-height: 1.35;
+    max-width: 28em;
+    margin: 0 0 8px;
+  }
+  .quiet {
+    font-size: .92rem;
+    opacity: .62;
+    max-width: 38em;
+    line-height: 1.5;
+    margin: 0 0 36px;
+  }
+  .loader-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 42px;
+  }
+  .person-card { text-align: center; }
+  .card-label {
+    font-size: .75rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    opacity: .55;
+    margin-bottom: 14px;
+  }
+  .drop {
+    width: min(230px, 100%);
+    aspect-ratio: 1;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    border: 1.5px dashed color-mix(in srgb, currentColor 38%, transparent);
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    padding: 24px;
+    cursor: pointer;
+    background:
+      radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%);
+    transition: transform .2s ease, border-color .2s ease, background .2s ease;
+  }
+  .drop:hover, .drop.hot { transform: translateY(-3px) scale(1.02); border-color: var(--accent); }
+  .person-card.ready .drop { border-style: solid; border-color: var(--accent); }
+  .drop-title { font-family: Fraunces, serif; font-size: 1.35rem; line-height: 1.15; }
+  .drop-sub { font-size: .82rem; opacity: .62; letter-spacing: .04em; }
+  .name {
+    width: min(320px, 100%);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    text-align: center;
+    font-family: Fraunces, serif;
+    font-style: italic;
+    font-weight: 560;
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    padding: 8px 8px 10px;
+    border-radius: 0;
+  }
+  .name::placeholder { color: color-mix(in srgb, currentColor 38%, transparent); }
+  .name:focus { outline: none; border-bottom-color: var(--accent); }
+  .loader-foot { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 42px; }
+  button.go {
+    appearance: none;
+    border: none;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: Fraunces, serif;
+    font-size: 1.7rem;
+    font-weight: 560;
+    padding: 14px 34px 16px;
+    border-radius: 999px;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  button.go:hover:not(:disabled) { transform: translateY(-2px); }
+  button.go:disabled { opacity: .35; cursor: not-allowed; }
+  .err { min-height: 1.3em; margin: 0; color: #ffb4a8; font-size: .92rem; text-align: center; }
+  #show { height: 100%; }
+  #chrome {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 6;
+    padding: 16px 22px 0;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none;
+  }
+  #chrome button, #chrome nav, #chrome .year-pills { pointer-events: auto; }
+  .progress {
+    height: 3px; border-radius: 99px; overflow: hidden;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .35s ease; }
+  .chrome-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .chapters { display: flex; flex-wrap: wrap; gap: 14px; }
+  .chapters button, .chrome-actions button, #pos {
+    background: none; border: none; padding: 0;
+    font-family: Sora, sans-serif; font-size: .74rem; letter-spacing: .14em;
+    text-transform: uppercase; opacity: .5;
+  }
+  .chapters button.on { opacity: 1; }
+  .chrome-actions { display: flex; gap: 14px; align-items: center; }
+  .chrome-actions button { cursor: pointer; }
+  .chrome-actions button:hover, .chapters button:hover { opacity: 1; }
+  #pos { opacity: .7; letter-spacing: .08em; }
+  .year-switch { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .year-switch[hidden] { display: none !important; }
+  .year-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #year-pills-show { justify-content: flex-start; }
+  .year-pills button {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: 999px;
+    padding: 6px 11px 7px;
+    font-family: Sora, sans-serif;
+    font-size: .72rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    opacity: .72;
+  }
+  .year-pills button.is-on {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: transparent;
+    opacity: 1;
+  }
+  #slide { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
+  .frame {
+    min-height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    gap: 12px;
+    padding: 118px 7vw 64px;
+    position: relative;
+    overflow: hidden;
+  }
+  .frame.start { justify-content: flex-start; }
+  .frame.center { justify-content: center; }
+  .frame > :not(.ghost) { position: relative; z-index: 1; }
+  .in-next { animation: inNext .55s cubic-bezier(.16,.84,.32,1); }
+  .in-prev { animation: inPrev .45s cubic-bezier(.16,.84,.32,1); }
+  @keyframes inNext { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  @keyframes inPrev { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+  .bump { animation: bump .35s ease; }
+  @keyframes bump { 40% { transform: scale(1.012); } }
+  .ghost {
+    position: absolute; z-index: 0; left: -2vw; bottom: -4vh;
+    font-family: Fraunces, serif; font-weight: 560;
+    font-size: clamp(8rem, 28vw, 22rem);
+    letter-spacing: -.07em; line-height: .8;
+    opacity: .07; white-space: nowrap; pointer-events: none; user-select: none;
+  }
+  .mega, .poster, .title, .lede {
+    font-family: Fraunces, "Iowan Old Style", Palatino, serif;
+    font-optical-sizing: auto;
+    margin: 0;
+  }
+  .mega {
+    font-weight: 560; letter-spacing: -.055em; line-height: .82;
+    font-size: clamp(4.6rem, 14vw, 11rem);
+    font-variant-numeric: tabular-nums;
+  }
+  .poster {
+    font-weight: 560; letter-spacing: -.045em; line-height: .9;
+    font-size: clamp(3.1rem, 7.4vw, 6.6rem);
+    text-wrap: balance;
+    max-width: 100%;
+  }
+  .title {
+    font-weight: 560; letter-spacing: -.04em; line-height: .95;
+    font-size: clamp(2.3rem, 5.2vw, 4.5rem);
+    text-wrap: balance;
+    max-width: 16ch;
+  }
+  .italic { font-style: italic; font-weight: 500; }
+  .lede {
+    font-style: italic; font-weight: 500;
+    font-size: clamp(1.35rem, 2.5vw, 2.05rem);
+    line-height: 1.28; max-width: 20em;
+  }
+  .fine {
+    font-size: .92rem; line-height: 1.45; opacity: .7;
+    max-width: 40em; margin: 0;
+  }
+  .edge {
+    position: absolute; top: 64px; bottom: 0; width: 12%;
+    z-index: 5; border: 0; background: transparent; color: transparent;
+  }
+  .edge.right { right: 0; cursor: e-resize; }
+  .edge.left { left: 0; cursor: w-resize; }
+  .with-meta { display: flex; flex-wrap: wrap; gap: 22px 36px; align-items: flex-end; }
+  .stein { width: 86px; height: 132px; position: relative; flex: none; }
+  .stein-bowl {
+    position: absolute; left: 10px; right: 10px; top: 18px; bottom: 0;
+    border: 3px solid currentColor; border-top: none;
+    border-radius: 6px 6px 28px 28px; overflow: hidden;
+  }
+  .stein-fill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, white), var(--accent));
+    animation: fill 1.15s .05s cubic-bezier(.16,.84,.2,1) forwards;
+  }
+  .stein-foam {
+    position: absolute; left: -4px; right: -4px; top: 8px; height: 22px;
+    background: currentColor; border-radius: 40% 45% 40% 50%;
+    opacity: .9;
+  }
+  @keyframes fill { to { height: 72%; } }
+  .receipt { display: flex; flex-direction: column; gap: 11px; width: min(720px, 100%); }
+  .receipt-row {
+    display: grid; grid-template-columns: minmax(108px, 200px) 1fr auto;
+    gap: 12px; align-items: center;
+  }
+  .receipt-name { font-family: Fraunces, serif; font-size: clamp(1.25rem, 2.4vw, 1.9rem); font-weight: 560; }
+  .track {
+    height: 9px; border-radius: 99px;
+    background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden;
+  }
+  .track i {
+    display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit;
+    animation: grow .8s cubic-bezier(.16,.84,.2,1) forwards;
+  }
+  @keyframes grow { to { width: var(--w); } }
+  .receipt-n { font-variant-numeric: tabular-nums; font-size: .95rem; opacity: .75; }
+  .clock { width: min(360px, 68vw, 46vh); height: auto; display: block; }
+  .clock .bar { fill: color-mix(in srgb, currentColor 26%, transparent); }
+  .clock .peak { fill: var(--accent); }
+  .clock text { fill: currentColor; font-family: Fraunces, serif; }
+  .clock-num { font-size: 42px; font-weight: 560; }
+  .clock-sub { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+  .wdays {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+    align-items: end; width: min(760px, 100%); height: min(240px, 32vh); min-height: 160px;
+  }
+  .wday { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+  .wday-col {
+    flex: 1; width: 100%; display: flex; align-items: flex-end;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    border-radius: 10px 10px 3px 3px; overflow: hidden;
+  }
+  .wday-col i {
+    display: block; width: 100%; height: 0;
+    background: color-mix(in srgb, currentColor 32%, transparent);
+    animation: growh .8s cubic-bezier(.16,.84,.2,1) forwards;
+  }
+  .wday.is-peak .wday-col i { background: var(--accent); }
+  .wday span { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
+  .wday b { font-family: Fraunces, serif; font-weight: 560; font-size: 1.15rem; }
+  @keyframes growh { to { height: var(--h); } }
+  .podium { list-style: none; padding: 0; margin: 6px 0 0; width: min(640px, 100%); }
+  .podium li {
+    display: flex; justify-content: space-between; gap: 18px; align-items: baseline;
+    padding: 9px 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    font-family: Fraunces, serif; font-size: clamp(1.15rem, 2vw, 1.55rem);
+  }
+  .podium b { font-family: Sora, sans-serif; font-weight: 500; font-size: .85rem; opacity: .65; font-variant-numeric: tabular-nums; }
+  .stamps { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+  .stamp {
+    border: 2px solid currentColor; border-radius: 10px;
+    padding: 8px 12px 7px; min-width: 108px;
+    display: flex; flex-direction: column; gap: 2px;
+    text-transform: uppercase; letter-spacing: .08em;
+    font-size: .68rem; transform: rotate(var(--r));
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+  }
+  .stamp b {
+    font-family: Fraunces, serif; font-size: 1.35rem; letter-spacing: 0;
+    text-transform: none; font-weight: 560;
+  }
+  .year-row { display: flex; flex-wrap: wrap; gap: 18px 32px; }
+  .year-stat b {
+    display: block; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; opacity: .6; font-weight: 500;
+  }
+  .year-stat strong {
+    font-family: Fraunces, serif; font-weight: 560; font-size: clamp(2rem, 4vw, 3.3rem); line-height: .9;
+  }
+  .year-stat.best strong { color: var(--accent); }
+  .year-stat small { display: block; margin-top: 3px; font-size: .7rem; opacity: .55; }
+  .heats { display: flex; flex-direction: column; gap: 8px; width: min(920px, 100%); }
+  .heat {
+    display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr;
+    gap: 2px; height: 52px;
+  }
+  .heat i { display: block; border-radius: 2px; min-width: 0; }
+  .lv-pad { background: transparent; }
+  .lv0 { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .lv1 { background: #e7b34a; }
+  .lv2 { background: #e08a1e; }
+  .lv3 { background: #c4491d; }
+  .lv4 { background: #6f1d12; }
+  .duo-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 5vw; align-items: end; }
+  .tarot {
+    width: min(520px, 100%);
+    border: 1.5px solid color-mix(in srgb, currentColor 50%, transparent);
+    padding: 36px 28px 26px; position: relative;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+  }
+  .tarot::before {
+    content: ""; position: absolute; inset: 8px;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    pointer-events: none;
+  }
+  .seal {
+    width: 74px; height: 74px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: #fff8ee;
+    font-family: Fraunces, serif; font-weight: 560; font-size: 2rem;
+    position: absolute; top: -22px; right: 24px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.18);
+  }
+  .traits { list-style: none; padding: 0; margin: 8px 0 0; }
+  .traits li {
+    padding: 7px 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    font-size: .95rem;
+  }
+  .vs {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 3vw; align-items: end;
+    width: min(1000px, 100%);
+  }
+  .vs .right { text-align: right; }
+  .vs .right .poster, .vs .right .kicker { margin-left: auto; }
+  .vs-mark {
+    font-family: Fraunces, serif; font-style: italic; font-size: clamp(2rem, 5vw, 3.4rem);
+    padding-bottom: .4rem; opacity: .8;
+  }
+  .h2h { display: flex; flex-direction: column; gap: 10px; width: min(820px, 100%); }
+  .h2h-row {
+    display: grid; grid-template-columns: minmax(70px, 1fr) minmax(140px, 1.4fr) minmax(70px, 1fr);
+    gap: 12px; align-items: center;
+  }
+  .h2h-row .num { font-family: Fraunces, serif; font-weight: 560; font-size: clamp(1.4rem, 2.5vw, 2rem); font-variant-numeric: tabular-nums; }
+  .h2h-row .right { text-align: right; }
+  .h2h-row .win { color: var(--accent); }
+  .h2h-mid { text-align: center; }
+  .h2h-mid span {
+    display: block; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-bottom: 5px;
+  }
+  .h2h-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .h2h-bars i {
+    display: block; height: 7px; width: var(--w); background: color-mix(in srgb, currentColor 28%, transparent); border-radius: 99px;
+  }
+  .h2h-bars i.win { background: var(--accent); }
+  .h2h-bars .to-left { justify-self: end; }
+  .hscroll {
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    width: 100%; padding-bottom: 10px; overscroll-behavior-x: contain;
+  }
+  .hscroll::-webkit-scrollbar { height: 8px; }
+  .hscroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, currentColor 30%, transparent); border-radius: 99px; }
+  .night {
+    scroll-snap-align: start; flex: none; width: min(250px, 70vw);
+    padding: 16px 16px 14px; border-radius: 18px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  }
+  .when { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+  .where { font-family: Fraunces, serif; font-size: 1.55rem; line-height: 1.05; font-weight: 560; margin: 8px 0 4px; }
+  .who { margin-top: 10px; font-size: .88rem; }
+  .year-chip {
+    flex: none; align-self: center; font-family: Fraunces, serif;
+    font-size: 1.7rem; font-weight: 560; opacity: .55; padding: 0 8px;
+    scroll-snap-align: start;
+  }
+  .taste { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; width: min(860px, 100%); }
+  .taste h3 { font-family: Fraunces, serif; font-weight: 560; font-size: 1.8rem; margin: 0 0 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .actions button {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: 999px; padding: 12px 18px;
+    font-family: Sora, sans-serif; font-size: .92rem;
+  }
+  .actions button.solid { background: var(--ink); color: var(--bg); border-color: transparent; }
+  #curtain {
+    position: fixed; inset: 0; z-index: 20; background: var(--foam);
+    transform-origin: bottom center; pointer-events: none;
+  }
+  #curtain.run { animation: curtain .78s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes curtain {
+    0% { transform: scaleY(0); opacity: 1; }
+    48% { transform: scaleY(1); opacity: 1; }
+    100% { transform: scaleY(1); opacity: 0; }
+  }
+  @media (max-width: 760px) {
+    .loader-grid, .duo-nums, .vs, .taste { grid-template-columns: 1fr; }
+    .h2h-row { gap: 8px; grid-template-columns: minmax(64px, 1fr) minmax(110px, 1.2fr) minmax(64px, 1fr); }
+    .h2h-row .num { font-size: 1.15rem; }
+    .vs .right { text-align: left; }
+    .vs-mark { padding: 0; }
+    .receipt-row { grid-template-columns: 1fr auto; }
+    .receipt-row .track { grid-column: 1 / -1; grid-row: 2; }
+    .edge { width: 16%; }
+    .frame { padding: 112px 6vw 48px; }
+    .poster { max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important; transition: none !important;
+    }
+    .track i { width: var(--w); }
+    .wday-col i { height: var(--h); }
+    .stein-fill { height: 72%; }
+  }
+</style>
+</head>
+<body>
+<div id="grain" aria-hidden="true"></div>
+<canvas id="bubbles" aria-hidden="true"></canvas>
+<main id="loader">
+  <div class="loader-inner">
+    <p class="eyebrow">Beer With Me</p>
+    <h1>Wrapped</h1>
+    <p class="sub">Die Chronik deiner Gläser. Eine Datei, wenn du allein erzählt werden willst. Zwei, wenn jemand mitgetrunken hat.</p>
+    <p class="quiet">Zieh eine <strong>history_all.json</strong> auf den Deckel. Nichts wird hochgeladen. Die Rechnung bleibt im Browser.</p>
+    <div class="loader-grid">
+      <section class="person-card" id="card-a">
+        <div class="card-label">Person eins</div>
+        <label class="drop">
+          <input type="file" accept="application/json,.json" hidden>
+          <span class="drop-title">history_all.json</span>
+          <span class="drop-sub">ablegen oder auswählen</span>
+        </label>
+        <input class="name" maxlength="24" placeholder="Name" autocomplete="off" spellcheck="false" aria-label="Name der ersten Person">
+      </section>
+      <section class="person-card" id="card-b">
+        <div class="card-label">Person zwei · optional</div>
+        <label class="drop">
+          <input type="file" accept="application/json,.json" hidden>
+          <span class="drop-title">Noch ein Deckel</span>
+          <span class="drop-sub">für den Vergleich</span>
+        </label>
+        <input class="name" maxlength="24" placeholder="Name" autocomplete="off" spellcheck="false" aria-label="Name der zweiten Person">
+      </section>
+    </div>
+    <div class="loader-foot">
+      <div class="year-switch" id="year-switch" hidden>
+        <div class="card-label">Zeitraum</div>
+        <div class="year-pills" id="year-pills" role="radiogroup" aria-label="Zeitraum"></div>
+      </div>
+      <button type="button" class="go" id="go" disabled>Einschenken</button>
+      <p class="err" id="err" role="status"></p>
+    </div>
+  </div>
+</main>
+<section id="show" hidden>
+  <div id="chrome">
+    <div class="progress" aria-hidden="true"><div id="progress-fill"></div></div>
+    <div class="chrome-row">
+      <nav class="chapters" id="chapters" aria-label="Kapitel"></nav>
+      <div class="chrome-actions">
+        <span id="pos">01</span>
+        <button type="button" id="sound" aria-pressed="false">Ton aus</button>
+        <button type="button" id="close">Schließen</button>
+      </div>
+    </div>
+    <div class="year-pills" id="year-pills-show" role="radiogroup" aria-label="Zeitraum"></div>
+  </div>
+  <div id="slide" tabindex="-1" aria-live="polite"></div>
+  <button type="button" class="edge left" id="prev" aria-label="Zurück"></button>
+  <button type="button" class="edge right" id="next" aria-label="Weiter"></button>
+</section>
+<div id="curtain" hidden></div>
+<script>
+const DISPLAY = {
+  Beer: "Bier", Kolsch: "Kölsch", "Wheat beer": "Weizen", Spritzer: "Spritzer",
+  "White wine": "Weißwein", Champagne: "Sekt", "Mulled wine": "Glühwein",
+  "Cuba libre": "Cuba Libre", "Rose wine": "Rosé", GT: "Gin Tonic", Stout: "Stout",
+  Grog: "Grog", Mass: "Maß", "Ribbed cider": "Cider, gerippt", Shot: "Shot",
+  Cocktail: "Cocktail", Weinschorle: "Weinschorle", "Red wine": "Rotwein",
+  Rum: "Rum", Whisky: "Whisky", Cider: "Cider", Cognac: "Cognac"
+};
+const LITERS = {
+  Beer: 0.5, Kolsch: 0.2, "Wheat beer": 0.5, Stout: 0.4, Mass: 1,
+  Shot: 0.04, Rum: 0.04, Whisky: 0.04, Cognac: 0.04, Champagne: 0.1,
+  "White wine": 0.2, "Red wine": 0.2, "Rose wine": 0.2, "Mulled wine": 0.2,
+  Weinschorle: 0.25, Spritzer: 0.3, Cider: 0.5, "Ribbed cider": 0.5,
+  "Cuba libre": 0.3, GT: 0.3, Cocktail: 0.2, Grog: 0.2
+};
+const PER_BEER = {
+  Beer: 1, Kolsch: 2.5, "Wheat beer": 1, Stout: 1, Shot: 4, Rum: 2, Whisky: 2,
+  Cognac: 2, Champagne: 4, "White wine": 1, "Red wine": 1, "Rose wine": 1,
+  "Mulled wine": 1, Weinschorle: 2, Spritzer: 1, Cider: 1, "Ribbed cider": 1,
+  "Cuba libre": 1, GT: 2, Cocktail: 1, Grog: 2, Mass: 0.5
+};
+const THEMES = {
+  stout:  { bg: "#16100c", ink: "#f6efe6", light: false, accent: "#ffb20a" },
+  foam:   { bg: "#f4ecdf", ink: "#1c120c", light: true,  accent: "#9a3412" },
+  kolsch: { bg: "#f3e7a1", ink: "#1c120c", light: true,  accent: "#9a3412" },
+  amber:  { bg: "#e39a2d", ink: "#1c120c", light: true,  accent: "#7c2d12" },
+  hop:    { bg: "#d7e3a6", ink: "#17200c", light: true,  accent: "#3f6212" },
+  neon:   { bg: "#e23b22", ink: "#fff6ee", light: false, accent: "#ffe08a" },
+  wine:   { bg: "#4a1c2a", ink: "#fde8ef", light: false, accent: "#f9a8d4" },
+  night:  { bg: "#10202b", ink: "#e7f2f6", light: false, accent: "#7dd3fc" }
+};
+const DAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const FIVE_H = 5 * 3600 * 1000;
+const _fmt = new Intl.NumberFormat("de-DE");
+const _fmt1 = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmt = (n) => _fmt.format(n);
+const fmt1 = (n) => _fmt1.format(n);
+const fmtPct = new Intl.NumberFormat("de-DE", { style: "percent", maximumFractionDigits: 0 });
+const fmtPct1 = new Intl.NumberFormat("de-DE", { style: "percent", maximumFractionDigits: 1 });
+const partFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23"
+});
+const dateFmt = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", day: "numeric", month: "long", year: "numeric" });
+const shortFmt = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", day: "numeric", month: "short", year: "numeric" });
+const monthFmt = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", month: "long", year: "numeric" });
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[c]));
+const displayType = (t) => DISPLAY[t] || t || "Unbekannt";
+const pct = (x) => (Math.abs(x) >= 0.1 ? fmtPct : fmtPct1).format(x || 0);
+const litersOf = (t) => LITERS[t] ?? 0.33;
+const beerEqOf = (t) => 1 / (PER_BEER[t] ?? 1);
+
+function berlin(ms) {
+  const map = {};
+  for (const p of partFmt.formatToParts(new Date(ms))) {
+    if (p.type !== "literal") map[p.type] = p.value;
+  }
+  let hour = parseInt(map.hour, 10);
+  if (hour === 24) hour = 0;
+  const wd = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[map.weekday] ?? 0;
+  return {
+    year: +map.year, month: +map.month, day: +map.day, hour,
+    minute: +map.minute, wd, key: `${map.year}-${map.month}-${map.day}`
+  };
+}
+function fmtDate(ms) { return dateFmt.format(new Date(ms)); }
+function fmtDayShort(ms) { return shortFmt.format(new Date(ms)); }
+function fmtKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return dateFmt.format(new Date(Date.UTC(y, m - 1, d, 12)));
+}
+function diffDays(a, b) {
+  const [ay, am, ad] = a.split("-").map(Number);
+  const [by, bm, bd] = b.split("-").map(Number);
+  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
+}
+function haversine(lat1, lon1, lat2, lon2) {
+  if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return Infinity;
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+function parseAddress(raw) {
+  const parts = String(raw || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const country = parts.length >= 2 ? parts[parts.length - 1] : "";
+  const city = (parts.length >= 2 ? parts[parts.length - 2] : "").replace(/\s+[IVXLC]+$/i, "");
+  const streetRaw = parts.length >= 3 ? parts.slice(0, -2).join(", ") : "";
+  const street = streetRaw
+    .replace(/\d+\s*[a-zA-Z]?(?:\s*[–\-—]\s*\d+\s*[a-zA-Z]?)?/g, "")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+  return { raw: raw || "", street, city, cityKey: city.toLowerCase(), country, countryKey: country.toLowerCase() };
+}
+function presentAddress(raw) {
+  const p = parseAddress(raw);
+  const abroad = p.country && !/deutschland|germany/i.test(p.countryKey);
+  if (p.street) {
+    const line1 = String(raw).split(",")[0].trim();
+    return { line1, line2: abroad ? `${p.city}, ${p.country}` : p.city };
+  }
+  if (p.city) return { line1: p.city, line2: p.country };
+  return { line1: "Unbekannter Ort", line2: "" };
+}
+function isGermany(countryKey) {
+  return !countryKey || /deutschland|germany/.test(countryKey);
+}
+function daysInYear(year) {
+  const out = [];
+  for (let month = 1; month <= 12; month++) {
+    const n = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    for (let day = 1; day <= n; day++) {
+      out.push(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+    }
+  }
+  return out;
+}
+function heatLevel(n) {
+  if (!n) return 0;
+  if (n === 1) return 1;
+  if (n === 2) return 2;
+  if (n <= 4) return 3;
+  return 4;
+}
+function avg(nums) {
+  if (!nums.length) return null;
+  return nums.reduce((s, n) => s + n, 0) / nums.length;
+}
+function median(nums) {
+  if (!nums.length) return null;
+  const s = [...nums].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function typeSentence(drinks) {
+  const map = new Map();
+  for (const d of drinks) map.set(d.type, (map.get(d.type) || 0) + 1);
+  return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)
+    .map(([t, n]) => `${fmt(n)} ${displayType(t)}`).join(" · ");
+}
+function fmtDuration(ms) {
+  const h = ms / 3600000;
+  if (h < 0.4) return "Innerhalb weniger Minuten";
+  if (h < 1.2) return "Über eine gute Stunde";
+  return `Über ${fmt1(h)} Stunden`;
+}
+function fmtMeters(m) {
+  if (m < 1000) return `${Math.round(m)} Meter`;
+  return `${fmt1(m / 1000)} Kilometer`;
+}
+function fmtMinutes(min) {
+  const m = Math.round(min);
+  if (m < 1) return "praktisch gleichzeitig";
+  if (m < 60) return `${m} Minuten`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r < 8 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${h} Std. ${r} Min.`;
+}
+
+function extract(data) {
+  let rows = data;
+  if (!Array.isArray(rows) && rows && typeof rows === "object") {
+    const found = Object.values(rows).find((v) => Array.isArray(v) && v[0] && v[0].timestamp);
+    if (found) rows = found;
+  }
+  if (!Array.isArray(rows)) {
+    const error = new Error("In dieser Datei steckt kein Verlauf.");
+    throw error;
+  }
+  const drinks = rows.filter((r) => r && typeof r === "object" && r.timestamp);
+  if (!drinks.length) throw new Error("Keine Gläser in dieser Datei.");
+  return drinks;
+}
+
+function clusterVenues(drinks) {
+  const clusters = [];
+  for (const d of drinks) {
+    const trust = d.accuracy != null && d.accuracy <= 800 && Number.isFinite(d.lat) && Number.isFinite(d.lon);
+    let best = null;
+    let bestDist = Infinity;
+    for (const c of clusters) {
+      if (c.unknown) continue;
+      const dist = haversine(d.lat, d.lon, c.lat, c.lon);
+      const sameStreet = d.street && c.street && d.street === c.street && d.cityKey === c.cityKey;
+      if (sameStreet && (!trust || !c.trust || dist < 700)) {
+        if (dist < bestDist) { best = c; bestDist = dist; }
+        continue;
+      }
+      if (trust && c.trust && dist <= 160 && dist < bestDist) {
+        best = c; bestDist = dist;
+      }
+    }
+    if (best) {
+      if (trust) {
+        if (!best.trust) {
+          best.lat = d.lat; best.lon = d.lon; best.trustN = 1; best.trust = true;
+        } else {
+          best.lat = (best.lat * best.trustN + d.lat) / (best.trustN + 1);
+          best.lon = (best.lon * best.trustN + d.lon) / (best.trustN + 1);
+          best.trustN += 1;
+        }
+      }
+      best.n += 1;
+      if (d.raw) best.labels.set(d.raw, (best.labels.get(d.raw) || 0) + 1);
+      if (!best.street && d.street) { best.street = d.street; best.cityKey = d.cityKey; }
+    } else if (d.street || trust) {
+      clusters.push({
+        lat: d.lat, lon: d.lon, n: 1, trust, trustN: trust ? 1 : 0,
+        street: d.street, cityKey: d.cityKey,
+        labels: new Map(d.raw ? [[d.raw, 1]] : []), unknown: false
+      });
+    } else {
+      let unk = clusters.find((c) => c.unknown);
+      if (!unk) {
+        unk = { unknown: true, n: 0, labels: new Map() };
+        clusters.push(unk);
+      }
+      unk.n += 1;
+    }
+  }
+  return clusters.filter((c) => !c.unknown).map((c) => {
+    const labels = [...c.labels.entries()].sort((a, b) => b[1] - a[1]);
+    const specific = labels.find(([k]) => k.split(",").length >= 3) || labels[0];
+    const shown = presentAddress(specific ? specific[0] : "");
+    return { n: c.n, raw: specific ? specific[0] : "", line1: shown.line1, line2: shown.line2, pct: c.n / drinks.length };
+  }).sort((a, b) => b.n - a.n);
+}
+
+function sessionPlace(drinks) {
+  const cities = new Map();
+  const addrs = new Map();
+  for (const d of drinks) {
+    if (d.city) cities.set(d.city + "|" + d.country, (cities.get(d.city + "|" + d.country) || 0) + 1);
+    if (d.raw) addrs.set(d.raw, (addrs.get(d.raw) || 0) + 1);
+  }
+  const topAddr = [...addrs.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (topAddr && topAddr[1] / drinks.length >= 0.45) return presentAddress(topAddr[0]);
+  const topCity = [...cities.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (topCity) {
+    const [city, country] = topCity[0].split("|");
+    const abroad = country && !/deutschland|germany/i.test(country);
+    return { line1: city, line2: abroad ? country : (addrs.size > 1 ? "über mehrere Adressen" : country) };
+  }
+  return { line1: "Ohne festen Namen", line2: "" };
+}
+
+function buildPersona(p) {
+  const share = (t) => (p.typeMap.get(t) || 0) / p.total;
+  const options = [
+    { score: p.countries.length >= 5 ? p.countries.length * 1.55 : 0, title: "Weltenbummel", text: "Dein Glas hat mehr Grenzen überquert als die meisten Sommerurlaube." },
+    { score: share("Shot") > 0.12 ? share("Shot") * 34 : 0, title: "Eskalationsstufe", text: "Andere bestellen ein Getränk. Du bestellst eine Wende." },
+    { score: share("Kolsch") > 0.12 ? share("Kolsch") * 9 : 0, title: "Kölschseele", text: "0,2 Liter, und trotzdem die längste Meinung am Tisch." },
+    { score: share("Mass") >= 0.04 ? share("Mass") * 80 : 0, title: "Maßkrug", text: "Wenn du bestellst, wird der Tisch einen Moment leiser." },
+    { score: share("Mulled wine") + share("Grog") > 0.06 ? 6.1 : 0, title: "Winterdienst", text: "Kälte ist bei dir kein Gegenargument. Kälte ist die Speisekarte." },
+    { score: share("Beer") > 0.8 ? 6 : 0, title: "Reinbier", text: "Die Karte ist lang. Du bist kurz. Bier." },
+    { score: p.venues[0] && p.venues[0].pct > 0.1 ? p.venues[0].pct * 18 : 0, title: "Stammplatz", text: "Irgendwo steht ein Platz, der sich schon nach dir formt." },
+    { score: p.weekendShare > 0.58 ? p.weekendShare * 12 : 0, title: "Wochenendform", text: "Montag bis Donnerstag bist du nur ein Gerücht." },
+    { score: p.nightShare > 0.22 ? p.nightShare * 12 : 0, title: "Nachtschicht", text: "Dein Tag wird interessant, wenn die Küche schließt." },
+    { score: p.goldenShare > 0.55 ? p.goldenShare * 8 : 0, title: "Feierabendgold", text: "Du trinkst, wenn das Licht noch ehrlich ist. Das ist eine Haltung." },
+    { score: p.venues.length > 60 && (p.venues[0]?.pct || 1) < 0.05 ? 6.8 : 0, title: "Wanderglas", text: "Treue ist schön. Neugier hat bei dir trotzdem den größeren Durst." },
+    { score: p.types.length >= 14 ? 5.2 : 0, title: "Sortiment", text: "Die Karte ist keine Auswahl. Die Karte ist eine Liste, und du arbeitest sie ab." }
+  ].sort((a, b) => b.score - a.score);
+  const top = options[0].score > 0 ? options[0] : {
+    title: "Chronik", text: "Du hast mitgetrunken und mitgeschrieben. Das ist schon eine Haltung."
+  };
+  const second = options[1] && options[1].score > 0 && options[1].score >= top.score * 0.72 ? options[1] : null;
+  const traits = [
+    `${DAY_NAMES[p.peakDay]}, ${pct((p.weekdays[p.peakDay] || 0) / p.total)} aller Gläser`,
+    `Spitze um ${p.peakHour} Uhr`,
+    p.countries.length > 1 ? `${p.countries.length} Länder, ${p.cities.length} Städte` : `${p.venues.length} Orte`
+  ];
+  return { title: top.title, text: top.text, also: second ? second.title : "", traits };
+}
+
+function analyze(records, name) {
+  const drinks = [];
+  for (const row of records) {
+    const t = Date.parse(row.timestamp);
+    if (!Number.isFinite(t)) continue;
+    const addr = parseAddress(row.address);
+    const b = berlin(t);
+    drinks.push({
+      t, type: row.glassType || "Unbekannt",
+      lat: Number(row.latitude), lon: Number(row.longitude),
+      accuracy: row.accuracy == null ? null : Number(row.accuracy),
+      raw: addr.raw, street: addr.street, city: addr.city, cityKey: addr.cityKey,
+      country: addr.country, countryKey: addr.countryKey,
+      ...b
+    });
+  }
+  drinks.sort((a, b) => a.t - b.t);
+  if (!drinks.length) throw new Error("Keine lesbaren Zeitstempel.");
+  const total = drinks.length;
+  const typeMap = new Map();
+  const hours = Array(24).fill(0);
+  const weekdays = Array(7).fill(0);
+  const byDay = new Map();
+  const byMonth = new Map();
+  const byYear = new Map();
+  const countryMap = new Map();
+  const cityMap = new Map();
+  let liters = 0;
+  let beerEq = 0;
+  for (const d of drinks) {
+    typeMap.set(d.type, (typeMap.get(d.type) || 0) + 1);
+    hours[d.hour] += 1;
+    weekdays[d.wd] += 1;
+    byDay.set(d.key, (byDay.get(d.key) || 0) + 1);
+    const mk = `${d.year}-${String(d.month).padStart(2, "0")}`;
+    byMonth.set(mk, (byMonth.get(mk) || 0) + 1);
+    byYear.set(d.year, (byYear.get(d.year) || 0) + 1);
+    liters += litersOf(d.type);
+    beerEq += beerEqOf(d.type);
+    if (d.country) {
+      const g = countryMap.get(d.countryKey) || { name: d.country, n: 0 };
+      g.n += 1; countryMap.set(d.countryKey, g);
+    }
+    if (d.city) {
+      const key = d.cityKey + "|" + d.countryKey;
+      const g = cityMap.get(key) || { name: d.city, country: d.country, n: 0 };
+      g.n += 1; cityMap.set(key, g);
+    }
+  }
+  const types = [...typeMap.entries()].sort((a, b) => b[1] - a[1]).map(([type, count]) => ({
+    type, count, share: count / total, liters: count * litersOf(type)
+  }));
+  const sessions = [];
+  for (const d of drinks) {
+    const cur = sessions[sessions.length - 1];
+    if (!cur || d.t - cur.end > FIVE_H) {
+      sessions.push({ drinks: [d], start: d.t, end: d.t, id: sessions.length });
+    } else {
+      cur.drinks.push(d);
+      cur.end = d.t;
+    }
+  }
+  sessions.forEach((s, i) => { s.id = i; s.drinks.forEach((d) => { d.sid = i; }); });
+  let biggest = sessions[0];
+  for (const s of sessions) if (s.drinks.length > biggest.drinks.length) biggest = s;
+  const keys = [...byDay.keys()].sort();
+  let streak = 1, curStreak = 1, streakEnd = keys[0];
+  let drought = 0, droughtAfter = keys[0];
+  for (let i = 1; i < keys.length; i++) {
+    const gap = diffDays(keys[i - 1], keys[i]);
+    if (gap === 1) {
+      curStreak += 1;
+      if (curStreak > streak) { streak = curStreak; streakEnd = keys[i]; }
+    } else {
+      curStreak = 1;
+      if (gap - 1 > drought) { drought = gap - 1; droughtAfter = keys[i - 1]; }
+    }
+  }
+  const first = drinks[0];
+  const last = drinks[total - 1];
+  const years = [];
+  for (let y = first.year; y <= last.year; y++) {
+    const partial = (y === first.year && (first.month > 1 || first.day > 7)) || (y === last.year && (last.month < 12 || last.day < 24));
+    years.push({ year: y, n: byYear.get(y) || 0, partial });
+  }
+  const fullYears = years.filter((y) => !y.partial && y.n > 0);
+  const pool = fullYears.length ? fullYears : years;
+  const bestYear = pool.reduce((a, b) => (b.n > a.n ? b : a));
+  let bestMonth = null;
+  for (const [key, n] of byMonth) {
+    if (!bestMonth || n > bestMonth.n) {
+      const [y, m] = key.split("-").map(Number);
+      bestMonth = { key, n, label: monthFmt.format(new Date(Date.UTC(y, m - 1, 1, 12))) };
+    }
+  }
+  const peakHour = hours.indexOf(Math.max(...hours));
+  const peakDay = weekdays.indexOf(Math.max(...weekdays));
+  const spanDays = Math.max(1, diffDays(first.key, last.key) + 1);
+  const person = {
+    name, drinks, total, liters, beerEq, first, last, spanDays,
+    typeMap, types, signature: types[0],
+    uniques: types.filter((t) => t.count === 1),
+    hours, peakHour, peakHourN: hours[peakHour],
+    weekdays, peakDay,
+    weekendShare: (weekdays[4] + weekdays[5]) / total,
+    nightShare: (hours.slice(22).reduce((s, n) => s + n, 0) + hours.slice(0, 5).reduce((s, n) => s + n, 0)) / total,
+    goldenShare: hours.slice(16, 21).reduce((s, n) => s + n, 0) / total,
+    venues: clusterVenues(drinks),
+    countries: [...countryMap.values()].sort((a, b) => b.n - a.n),
+    cities: [...cityMap.values()].sort((a, b) => b.n - a.n),
+    sessions, biggest, byDay, years, bestYear, bestMonth,
+    streak: { days: streak, endKey: streakEnd },
+    drought: { days: drought, afterKey: droughtAfter },
+    activeDays: byDay.size,
+    perWeek: total / (spanDays / 7),
+    perSession: total / sessions.length
+  };
+  person.persona = buildPersona(person);
+  return person;
+}
+
+function isClose(a, b) {
+  const dist = haversine(a.lat, a.lon, b.lat, b.lon);
+  const acc1 = a.accuracy == null ? 9999 : a.accuracy;
+  const acc2 = b.accuracy == null ? 9999 : b.accuracy;
+  const gps = acc1 <= 400 && acc2 <= 400 && dist <= Math.max(180, Math.min(450, acc1 + acc2 + 50));
+  if (gps) return { ok: true, dist };
+  if (a.street && a.street.length > 3 && a.street === b.street && a.cityKey && a.cityKey === b.cityKey) {
+    if (acc1 > 400 || acc2 > 400 || dist < 550) return { ok: true, dist };
+  }
+  return { ok: false, dist };
+}
+
+function modeAddress(list) {
+  const counts = new Map();
+  for (const d of list) {
+    if (!d.raw) continue;
+    counts.set(d.raw, (counts.get(d.raw) || 0) + 1);
+  }
+  const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const specific = entries.find(([k]) => k.split(",").length >= 3);
+  return (specific || entries[0] || [""])[0];
+}
+
+function analyzeDuo(A, B) {
+  const sa = A.sessions, sb = B.sessions;
+  const pairs = [];
+  let jStart = 0;
+  for (let i = 0; i < sa.length; i++) {
+    const a = sa[i];
+    while (jStart < sb.length && sb[jStart].end < a.start - FIVE_H) jStart++;
+    for (let j = jStart; j < sb.length; j++) {
+      const b = sb[j];
+      if (b.start > a.end + FIVE_H) break;
+      let best = null;
+      const drinksA = [];
+      const drinksB = [];
+      const seenB = new Set();
+      for (const da of a.drinks) {
+        let hit = false;
+        for (const db of b.drinks) {
+          if (Math.abs(da.t - db.t) > FIVE_H) continue;
+          const c = isClose(da, db);
+          if (!c.ok) continue;
+          hit = true;
+          if (!seenB.has(db)) { seenB.add(db); drinksB.push(db); }
+          if (!best || c.dist < best.dist) best = { dist: c.dist, da, db };
+        }
+        if (hit) drinksA.push(da);
+      }
+      if (best) pairs.push({ i, j, best, drinksA, drinksB });
+    }
+  }
+  const parent = Array.from({ length: sa.length + sb.length }, (_, i) => i);
+  const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const union = (a, b) => { parent[find(a)] = find(b); };
+  for (const pair of pairs) union(pair.i, sa.length + pair.j);
+  const groups = new Map();
+  for (const pair of pairs) {
+    const root = find(pair.i);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(pair);
+  }
+  const events = [];
+  for (const group of groups.values()) {
+    const setA = new Set();
+    const setB = new Set();
+    for (const pair of group) {
+      pair.drinksA.forEach((d) => setA.add(d));
+      pair.drinksB.forEach((d) => setB.add(d));
+    }
+    const listA = [...setA];
+    const listB = [...setB];
+    const all = listA.concat(listB);
+    const raw = modeAddress(all);
+    let start = Infinity, end = -Infinity, firstA = Infinity, firstB = Infinity;
+    for (const d of listA) { start = Math.min(start, d.t); end = Math.max(end, d.t); firstA = Math.min(firstA, d.t); }
+    for (const d of listB) { start = Math.min(start, d.t); end = Math.max(end, d.t); firstB = Math.min(firstB, d.t); }
+    events.push({
+      start, end, firstA, firstB, raw,
+      aCount: listA.length, bCount: listB.length,
+      drinksA: listA, drinksB: listB
+    });
+  }
+  events.sort((a, b) => a.start - b.start);
+  const aTouched = new Set(pairs.map((p) => p.i));
+  const bTouched = new Set(pairs.map((p) => p.j));
+  const togetherAvg = (person, touched) => avg(person.sessions.filter((s) => touched.has(s.id)).map((s) => s.drinks.length));
+  const soloAvg = (person, touched) => avg(person.sessions.filter((s) => !touched.has(s.id)).map((s) => s.drinks.length));
+  let miss = null;
+  const skip = new Set(pairs.map((p) => `${p.i}:${p.j}`));
+  const bd = B.drinks;
+  let j0 = 0;
+  for (const da of A.drinks) {
+    while (j0 < bd.length && bd[j0].t < da.t - 2 * 3600 * 1000) j0++;
+    for (let j = j0; j < bd.length && bd[j].t <= da.t + 2 * 3600 * 1000; j++) {
+      const db = bd[j];
+      if (skip.has(`${da.sid}:${db.sid}`)) continue;
+      if ((da.accuracy ?? 999) > 120 || (db.accuracy ?? 999) > 120) continue;
+      if (!da.street || !db.street) continue;
+      if (da.street === db.street && da.cityKey === db.cityKey) continue;
+      const dist = haversine(da.lat, da.lon, db.lat, db.lon);
+      if (dist < 400 || dist > 1500) continue;
+      const dt = Math.abs(da.t - db.t);
+      const score = dist + dt / 8000;
+      if (!miss || score < miss.score) miss = { dist, dt, da, db, score };
+    }
+  }
+  const places = new Map();
+  for (const e of events) {
+    const parsed = parseAddress(e.raw);
+    const key = parsed.street ? `${parsed.street}|${parsed.cityKey}` : (parsed.cityKey || e.raw || "?");
+    const g = places.get(key) || { n: 0, raw: e.raw, drinks: 0 };
+    g.n += 1;
+    g.drinks += e.aCount + e.bCount;
+    if ((e.raw || "").length > (g.raw || "").length) g.raw = e.raw;
+    places.set(key, g);
+  }
+  const placeList = [...places.values()].sort((a, b) => b.n - a.n || b.drinks - a.drinks);
+  const abroadMap = new Map();
+  for (const e of events) {
+    const parsed = parseAddress(e.raw);
+    if (isGermany(parsed.countryKey) || !parsed.city) continue;
+    const g = abroadMap.get(parsed.cityKey) || { name: parsed.city, country: parsed.country, n: 0 };
+    g.n += 1;
+    abroadMap.set(parsed.cityKey, g);
+  }
+  return {
+    events,
+    pairs,
+    syncA: sa.length ? aTouched.size / sa.length : 0,
+    syncB: sb.length ? bTouched.size / sb.length : 0,
+    togetherA: togetherAvg(A, aTouched),
+    togetherB: togetherAvg(B, bTouched),
+    soloA: soloAvg(A, aTouched),
+    soloB: soloAvg(B, bTouched),
+    miss,
+    places: placeList,
+    abroad: [...abroadMap.values()].sort((a, b) => b.n - a.n)
+  };
+}
+
+function towerCopy(liters) {
+  const meters = (liters / 0.5) * 0.24;
+  const marks = [
+    [26, "das Brandenburger Tor", "zum Brandenburger Tor"],
+    [157, "der Kölner Dom", "zum Kölner Dom"],
+    [368, "der Berliner Fernsehturm", "zum Fernsehturm"]
+  ];
+  let passed = null, next = null;
+  for (const mark of marks) {
+    if (meters >= mark[0]) passed = mark;
+    else { next = mark; break; }
+  }
+  const rounded = Math.max(1, Math.round(meters));
+  if (!passed) return `Als Turm aus Halbliterflaschen: ${fmt(rounded)} Meter. Bis ${marks[0][2]} fehlen noch ${fmt(Math.round(marks[0][0] - meters))} Meter.`;
+  let line = `Als Turm aus Halbliterflaschen: ${fmt(rounded)} Meter. Höher als ${passed[1]}.`;
+  if (next) line += ` Bis ${next[2]} fehlen ${fmt(Math.round(next[0] - meters))} Meter.`;
+  return line;
+}
+
+function hourCopy(p) {
+  const h = p.peakHour;
+  let line;
+  if (h >= 22 || h < 5) line = `${h} Uhr. Wenn es still wird, wird bei dir eingeschenkt.`;
+  else if (h >= 19) line = `${h} Uhr. Die Stunde, in der aus einem Glas ein Abend wird.`;
+  else if (h >= 16) line = `${h} Uhr. Feierabend, und das Glas ist pünktlich.`;
+  else if (h >= 12) line = `${h} Uhr. Der Nachmittag zählt bei dir schon.`;
+  else line = `${h} Uhr. Ein früher Durst, sehr entschieden.`;
+  const share = p.peakHourN / p.total;
+  if (share > 0.12) line += ` ${pct(share)} von allem landet in dieser einen Stunde.`;
+  return line;
+}
+function dayCopy(p) {
+  const name = DAY_NAMES[p.peakDay];
+  let line = `${name} ist dein Tag.`;
+  if (p.peakDay === 4) line = "Freitag. Kein Wochentag. Ein Standort.";
+  else if (p.peakDay === 5) line = "Samstag trägt den größten Teil deiner Chronik.";
+  else if (p.peakDay === 6) line = "Sonntag, und du machst daraus trotzdem einen Anfang.";
+  else if (p.peakDay === 0) line = "Montag. Du fängst die Woche nicht nüchtern an, zumindest nicht in der Datei.";
+  if (p.weekendShare > 0.48) line += ` ${pct(p.weekendShare)} fällt auf Freitag und Samstag.`;
+  return line;
+}
+function nameClass(name) {
+  if (name.length <= 10) return "mega";
+  if (name.length <= 16) return "poster";
+  return "title";
+}
+function initial(name) {
+  const ch = [...name][0] || "•";
+  return ch.toUpperCase();
+}
+
+function clockSVG(hours, peak) {
+  const max = Math.max(...hours, 1);
+  const cx = 160, cy = 160, inner = 46;
+  let paths = "";
+  for (let h = 0; h < 24; h++) {
+    const a0 = (h / 24) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((h + 0.78) / 24) * Math.PI * 2 - Math.PI / 2;
+    const len = inner + (118 - inner) * (hours[h] / max);
+    const pt = (ang, r) => [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+    const [x0, y0] = pt(a0, inner);
+    const [x1, y1] = pt(a0, len);
+    const [x2, y2] = pt(a1, len);
+    const [x3, y3] = pt(a1, inner);
+    paths += `<path class="${h === peak ? "peak" : "bar"}" d="M${x0.toFixed(1)} ${y0.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} A${len.toFixed(1)} ${len.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L${x3.toFixed(1)} ${y3.toFixed(1)} A${inner} ${inner} 0 0 0 ${x0.toFixed(1)} ${y0.toFixed(1)} Z"></path>`;
+  }
+  return `<svg class="clock" viewBox="0 0 320 320" role="img" aria-label="Gläser über 24 Stunden, Spitze um ${peak} Uhr">${paths}
+    <circle cx="160" cy="160" r="40" fill="var(--bg)"></circle>
+    <text class="clock-num" x="160" y="158" text-anchor="middle">${peak}</text>
+    <text class="clock-sub" x="160" y="178" text-anchor="middle">Uhr</text>
+  </svg>`;
+}
+
+function heatHTML(person) {
+  return `<div class="heats">${person.years.map((y) => {
+    const jan1 = (new Date(Date.UTC(y.year, 0, 1)).getUTCDay() + 6) % 7;
+    const pads = Array(jan1).fill('<i class="lv-pad"></i>').join("");
+    const cells = daysInYear(y.year).map((key) => {
+      const n = person.byDay.get(key) || 0;
+      return `<i class="lv${heatLevel(n)}" title="${esc(fmtKey(key))} · ${n}"></i>`;
+    }).join("");
+    return `<div class="heat" aria-hidden="true">${pads}${cells}</div>`;
+  }).join("")}</div>`;
+}
+
+function receiptHTML(types) {
+  const top = types.slice(0, 6);
+  const max = top[0]?.count || 1;
+  return `<div class="receipt">${top.map((t) => `<div class="receipt-row">
+      <div class="receipt-name">${esc(displayType(t.type))}</div>
+      <div class="track"><i style="--w:${Math.max(6, t.count / max * 100)}%"></i></div>
+      <div class="receipt-n">${fmt(t.count)}</div>
+    </div>`).join("")}</div>`;
+}
+
+const PERSON_THEMES = [
+  ["stout", "foam", "kolsch", "wine", "stout", "night", "amber", "stout", "hop", "neon", "foam", "stout", "wine"],
+  ["night", "foam", "amber", "stout", "hop", "night", "kolsch", "wine", "stout", "neon", "foam", "night", "amber"]
+];
+
+function addPersonSlides(slides, p, themeSet, chapterLabel) {
+  const accent = themeSet === 0
+    ? { accent: "#ffb20a", accentDark: "#9a3412" }
+    : { accent: "#7dd3fc", accentDark: "#0c4a6e" };
+  const themes = PERSON_THEMES[themeSet] || PERSON_THEMES[0];
+  let ti = 0;
+  const push = (theme, align, ghost, html, onShow) => {
+    slides.push({ theme: theme || themes[ti++] || "stout", chapter: p.name, ...accent, align, ghost, html, onShow });
+  };
+  const firstPlace = presentAddress(p.first.raw);
+  const origin = firstPlace.line1 === "Unbekannter Ort"
+    ? displayType(p.first.type)
+    : `${displayType(p.first.type)} · ${firstPlace.line1}${firstPlace.line2 ? ", " + firstPlace.line2 : ""}`;
+  const sinceFile = selectedYear === "all" && Date.now() - p.last.t > 60 * 86400000
+    ? ` Die Datei weiß nichts über die Zeit nach dem ${fmtDate(p.last.t)}.`
+    : "";
+  push("stout", "end", p.name, `
+    <p class="kicker">${esc(chapterLabel)}</p>
+    <h2 class="${nameClass(p.name)}">${esc(p.name)}</h2>
+    <p class="lede">Erstes Glas: ${esc(origin)}.</p>
+    <p class="fine">${esc(fmtDate(p.first.t))} bis ${esc(fmtDate(p.last.t))}.${esc(sinceFile)}${p.yearNote ? " " + esc(p.yearNote) : ""}</p>`);
+
+  push("foam", "end", fmt(p.total), `
+    <p class="kicker">Die Zahl</p>
+    <p class="mega" data-count="${p.total}">0</p>
+    <p class="lede">Gläser. Im Schnitt ${fmt1(p.perWeek)} pro Woche, über ${fmt(p.spanDays)} Tage hinweg.</p>
+    <p class="fine">${fmt(p.activeDays)} Tage mit mindestens einem Glas · ${fmt(p.sessions.length)} Runden.</p>`);
+
+  const crates = Math.round(p.liters / 10);
+  push("kolsch", "end", "Liter", `
+    <p class="kicker">Die Menge</p>
+    <div class="with-meta">
+      <div class="stein" aria-hidden="true"><div class="stein-foam"></div><div class="stein-bowl"><div class="stein-fill"></div></div></div>
+      <p class="mega" data-count="${p.liters}" data-decimals="0">${fmt(Math.round(p.liters))}</p>
+    </div>
+    <p class="lede">Liter. ${crates >= 2 ? `Etwa ${fmt(crates)} Bierkisten à 20 Halbe. ` : ""}${esc(towerCopy(p.liters))}</p>
+    <p class="fine">Schätzung nach Glas: Bier 0,5&nbsp;l, Kölsch 0,2&nbsp;l, Shot 0,04&nbsp;l, Maß 1&nbsp;l. In Bier-Einheiten, Shots und Kölsch klein gerechnet: ${fmt1(p.beerEq)}.</p>`);
+
+  const sig = p.signature;
+  const sigLines = {
+    Beer: "Kein Umweg. Das Fundament.",
+    Kolsch: "Klein, schnell, und am Ende sind es doch zwanzig.",
+    Shot: "Du trinkst in Ausrufezeichen.",
+    "Wheat beer": "Der Weizen ist deine weichere Stimme.",
+    "Mulled wine": "Du glaubst an den Winter.",
+    Mass: "Du bestellst nicht. Du übernimmst den Tisch.",
+    Champagne: "Manchmal ist schon der Dienstag ein Anlass.",
+    "Cuba libre": "Cola, Rum, und die Illusion von Leichtigkeit.",
+    Grog: "Heiß, süß, und eindeutig Wetterfest.",
+    Spritzer: "Die gesellige Mitte zwischen Wein und Wasser."
+  };
+  push("wine", "end", displayType(sig.type), `
+    <p class="kicker">Dein Glas</p>
+    <h2 class="poster">${esc(displayType(sig.type))}</h2>
+    <p class="lede">${fmt(sig.count)} Mal. ${pct(sig.share)} von allem. ${esc(sigLines[sig.type] || "Nicht das Übliche. Genau deshalb deins.")}</p>`);
+
+  const rest = p.total - p.types.slice(0, 6).reduce((s, t) => s + t.count, 0);
+  const uniqueLine = p.uniques.length
+    ? `Nur ein einziges Mal: ${p.uniques.slice(0, 4).map((t) => displayType(t.type)).join(", ")}${p.uniques.length > 4 ? ` und ${p.uniques.length - 4} weitere` : ""}.`
+    : `${p.types.length} Sorten, und keine davon war ein Versehen von einem einzigen Glas.`;
+  push("stout", "end", "Karte", `
+    <p class="kicker">Die Karte</p>
+    ${receiptHTML(p.types)}
+    <p class="fine">${rest > 0 ? `Weitere ${fmt(rest)} Gläser in selteneren Sorten. ` : ""}${esc(uniqueLine)}</p>`);
+
+  push("night", "end", String(p.peakHour), `
+    <p class="kicker">Deine Stunde</p>
+    ${clockSVG(p.hours, p.peakHour)}
+    <p class="lede">${esc(hourCopy(p))}</p>
+    <p class="fine">Gezählt in Berliner Zeit. Mitternacht liegt oben.</p>`);
+
+  const maxDay = Math.max(...p.weekdays, 1);
+  push("amber", "end", DAY_SHORT[p.peakDay], `
+    <p class="kicker">Der Tag</p>
+    <div class="wdays">${p.weekdays.map((n, i) => `<div class="wday${i === p.peakDay ? " is-peak" : ""}">
+      <div class="wday-col"><i style="--h:${Math.max(8, n / maxDay * 100)}%"></i></div>
+      <span>${DAY_SHORT[i]}</span><b>${fmt(n)}</b>
+    </div>`).join("")}</div>
+    <p class="lede">${esc(dayCopy(p))}</p>`);
+
+  const venue = p.venues[0];
+  if (venue) {
+    const others = p.venues.slice(1, 4).map((v) => `<li><span>${esc(v.line1)}</span><b>${fmt(v.n)}</b></li>`).join("");
+    const verdict = venue.pct > 0.1
+      ? `${pct(venue.pct)} von allem, an einem Ort.`
+      : venue.pct < 0.05
+        ? `Trotzdem nur ${pct(venue.pct)}. Du sammelst Tresen, du besetzt sie nicht.`
+        : `${pct(venue.pct)} deiner Gläser. Oft genug, dass der Ort dich kennt.`;
+    push("stout", "end", "Ort", `
+      <p class="kicker">${venue.pct > 0.1 ? "Dein Stammplatz" : "Dein häufigster Ort"}</p>
+      <h2 class="poster">${esc(venue.line1)}</h2>
+      <p class="lede">${esc(venue.line2 || "Ohne Stadt in der Datei")}. ${fmt(venue.n)} Gläser. ${esc(verdict)}</p>
+      ${others ? `<ol class="podium">${others}</ol>` : ""}`);
+  }
+
+  const abroadPerson = p.countries.length > 1;
+  const stamps = (abroadPerson ? p.countries : p.cities).slice(0, 8);
+  const stampCount = abroadPerson ? p.countries.length : p.cities.length;
+  const extra = Math.max(0, stampCount - stamps.length);
+  push(abroadPerson ? "hop" : "foam", "end", String(stampCount), `
+    <p class="kicker">${abroadPerson ? "Der Pass" : "Die Städte"}</p>
+    <p class="mega" data-count="${stampCount}">0</p>
+    <p class="lede">${abroadPerson
+      ? (stampCount === 1 ? "Land." : "Länder.")
+      : (stampCount === 1 ? "Stadt." : "Städte.")} ${abroadPerson && p.cities[0] ? `Am häufigsten ${esc(p.cities[0].name)}.` : ""}</p>
+    <div class="stamps">${stamps.map((s, i) => `<span class="stamp" style="--r:${(i * 7 - 12)}deg">${esc(s.name)}<b>${fmt(s.n)}</b></span>`).join("")}</div>
+    <p class="fine">${abroadPerson ? `${fmt(p.cities.length)} Städte.` : "Alles im selben Land, und das Land reicht."}${extra ? ` ${extra} weitere stehen in der Datei.` : ""}</p>`);
+
+  const big = p.biggest;
+  const bigPlace = sessionPlace(big.drinks);
+  const bigKicker = big.drinks.length >= 15 ? "Die unvernünftige Runde" : big.drinks.length >= 8 ? "Die große Runde" : "Die dichteste Runde";
+  push("neon", "end", String(big.drinks.length), `
+    <p class="kicker">${bigKicker}</p>
+    <p class="mega" data-count="${big.drinks.length}">0</p>
+    <p class="lede">Gläser am ${esc(fmtDate(big.start))}, ${esc(bigPlace.line1)}${bigPlace.line2 ? ", " + esc(bigPlace.line2) : ""}.</p>
+    <p class="fine">${esc(typeSentence(big.drinks))}. ${esc(fmtDuration(big.end - big.start))}.</p>`);
+
+  const streakLine = p.streak.days >= 8
+    ? `Ohne einen leeren Tag dazwischen. Zu Ende am ${fmtKey(p.streak.endKey)}.`
+    : p.streak.days >= 3
+      ? `Eher ein langes Wochenende als eine Gewohnheit. Zu Ende am ${fmtKey(p.streak.endKey)}.`
+      : "Du trinkst in Episoden, nicht in Staffeln.";
+  const droughtLine = p.drought.days >= 60
+    ? `Eine lange Stille in der Datei, nach dem ${fmtKey(p.drought.afterKey)}.`
+    : p.drought.days >= 14
+      ? `Die längste Pause zwischen zwei eingescannten Gläsern. Sie beginnt nach dem ${fmtKey(p.drought.afterKey)}.`
+      : "Kaum Luft zwischen den Einträgen.";
+  push("foam", "end", "Pause", `
+    <div class="duo-nums">
+      <div>
+        <p class="kicker">In Folge</p>
+        <p class="poster" data-count="${p.streak.days}">0</p>
+        <p class="lede">${esc(streakLine)}</p>
+      </div>
+      <div>
+        <p class="kicker">Ohne Eintrag</p>
+        <p class="poster" data-count="${p.drought.days}">0</p>
+        <p class="lede">${esc(droughtLine)}</p>
+      </div>
+    </div>`);
+
+  push("stout", "start", String(p.bestYear.year), `
+    <p class="kicker">Die Jahre</p>
+    <div class="year-row">${p.years.map((y) => `<div class="year-stat${y.year === p.bestYear.year ? " best" : ""}">
+      <b>${y.year}</b><strong>${fmt(y.n)}</strong>${y.partial ? "<small>angeschnitten</small>" : ""}
+    </div>`).join("")}</div>
+    ${heatHTML(p)}
+    <p class="lede">${p.years.length === 1
+      ? `${p.bestYear.year}, Tag für Tag.${p.bestYear.partial ? " In den Dateien ist das Jahr angeschnitten." : ""}`
+      : `${p.bestYear.year} trägt die meisten Gläser${p.bestYear.partial ? ", obwohl das Jahr in der Datei nicht vollständig ist" : ""}.`}</p>
+    <p class="fine">Jedes Kästchen ist ein Tag. Je röter, desto mehr Gläser. Dichtester Monat: ${esc(p.bestMonth.label)}, ${fmt(p.bestMonth.n)} Gläser.</p>`);
+
+  const persona = p.persona;
+  push("wine", "center", persona.title, `
+    <article class="tarot">
+      <div class="seal">${esc(initial(p.name))}</div>
+      <p class="kicker">Abgefüllt als</p>
+      <h2 class="title italic">${esc(persona.title)}</h2>
+      <p class="lede">${esc(persona.text)}</p>
+      <ul class="traits">${persona.traits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="fine">${persona.also ? `Auch in der Flasche: ${esc(persona.also)}.` : `${fmt(p.total)} Gläser, ${fmt(p.venues.length)} Orte.`} ${esc(p.name)}.</p>
+    </article>`);
+}
+
+function divergence(A, B) {
+  const types = new Set([...A.typeMap.keys(), ...B.typeMap.keys()]);
+  let best = null;
+  for (const t of types) {
+    const sa = (A.typeMap.get(t) || 0) / A.total;
+    const sb = (B.typeMap.get(t) || 0) / B.total;
+    const diff = Math.abs(sa - sb);
+    if (!best || diff > best.diff) {
+      best = { t, sa, sb, diff, leader: sa >= sb ? A : B, other: sa >= sb ? B : A, leadShare: Math.max(sa, sb), otherShare: Math.min(sa, sb) };
+    }
+  }
+  return best;
+}
+function leadSentence(A, B) {
+  if (A.total === B.total) return "Gleich viele Gläser. Das ist verdächtig schön.";
+  const glassLeader = A.total > B.total ? A : B;
+  const glassOther = glassLeader === A ? B : A;
+  const literLeader = A.liters === B.liters ? null : (A.liters > B.liters ? A : B);
+  const delta = Math.abs(A.total - B.total);
+  if (literLeader && literLeader !== glassLeader) {
+    return `${glassLeader.name} hebt ${fmt(delta)} Gläser mehr. ${literLeader.name} bewegt trotzdem mehr Flüssigkeit. Das ist kein Unentschieden, das ist ein Charakter.`;
+  }
+  return `${glassLeader.name} liegt vorn, um ${fmt(delta)} Gläser. ${glassOther.name} lässt sich davon nicht die Karte diktieren.`;
+}
+function paceLine(name, solo, together) {
+  if (solo == null || together == null) return "";
+  if (together > solo * 1.25) return `${name}: allein ${fmt1(solo)} Gläser pro Runde, zusammen ${fmt1(together)}. Gesellschaft macht durstiger.`;
+  if (together < solo * 0.8) return `${name}: allein ${fmt1(solo)}, zusammen ${fmt1(together)}. Zu zweit wird kürzer eingeschenkt, oder schlechter protokolliert.`;
+  return `${name}: allein ${fmt1(solo)}, zusammen ${fmt1(together)}. Das Tempo bleibt.`;
+}
+function chemistry(A, B, duo) {
+  if (!duo.events.length) {
+    return {
+      title: "Getrennte Fässer",
+      line: "Dieselben Jahre, verschiedene Tresen. Die Karte hat euch noch nicht übereinandergelegt."
+    };
+  }
+  const sync = (duo.syncA + duo.syncB) / 2;
+  let title = "Seltene Lage";
+  if (sync >= 0.28) title = "Gleicher Tresen";
+  else if (sync >= 0.12) title = "Fassfreundschaft";
+  else if (sync >= 0.05) title = "Wiederholte Lage";
+  const div = divergence(A, B);
+  const first = duo.events[0];
+  const place = presentAddress(first.raw);
+  let line = `${fmt(duo.events.length)} Treffen, das erste am ${fmtDate(first.start)} an ${place.line1}.`;
+  if (div && div.diff > 0.12) {
+    line += ` ${div.leader.name} trinkt ${displayType(div.t)} als Muttersprache, ${div.other.name} nur am Rand.`;
+  } else {
+    line += " Und wenn ihr bestellt, liegt ihr erstaunlich nah beieinander.";
+  }
+  return { title, line };
+}
+
+function addDuoSlides(slides, A, B, duo) {
+  const push = (theme, align, ghost, html, onShow) => {
+    slides.push({ theme, chapter: "Zusammen", align, ghost, html, onShow });
+  };
+  push("neon", "end", "×", `
+    <p class="kicker">Jetzt beide</p>
+    <h2 class="poster">Zusammen</h2>
+    <p class="lede">Nicht die Summe eurer Gläser. Die Schnittmenge von ${esc(A.name)} und ${esc(B.name)}.</p>`);
+
+  push("stout", "end", "VS", `
+    <p class="kicker">Gläser</p>
+    <div class="vs">
+      <div>
+        <p class="kicker">${esc(A.name)}</p>
+        <p class="poster" data-count="${A.total}">0</p>
+      </div>
+      <div class="vs-mark">×</div>
+      <div class="right">
+        <p class="kicker">${esc(B.name)}</p>
+        <p class="poster" data-count="${B.total}">0</p>
+      </div>
+    </div>
+    <p class="lede">${esc(leadSentence(A, B))}</p>`);
+
+  const rows = [
+    ["Gläser", A.total, B.total, 0],
+    ["Liter", A.liters, B.liters, 1],
+    ["Bier-Einheiten", A.beerEq, B.beerEq, 1],
+    ["Runden", A.sessions.length, B.sessions.length, 0],
+    ["Gläser pro Runde", A.perSession, B.perSession, 1],
+    ["Orte", A.venues.length, B.venues.length, 0],
+    ["Länder", A.countries.length, B.countries.length, 0],
+    ["Längste Runde", A.biggest.drinks.length, B.biggest.drinks.length, 0],
+    ["Tage in Folge", A.streak.days, B.streak.days, 0]
+  ];
+  push("foam", "start", "VS", `
+    <p class="kicker">Im Vergleich</p>
+    <div class="h2h">${rows.map(([label, a, b, dec]) => {
+      const max = Math.max(a, b, 0.0001);
+      const fa = dec ? fmt1(a) : fmt(Math.round(a));
+      const fb = dec ? fmt1(b) : fmt(Math.round(b));
+      const aw = a >= b ? " win" : "";
+      const bw = b >= a ? " win" : "";
+      return `<div class="h2h-row">
+        <div class="num${aw}">${fa}</div>
+        <div class="h2h-mid"><span>${esc(label)}</span>
+          <div class="h2h-bars">
+            <i class="to-left${aw}" style="--w:${Math.max(6, a / max * 100)}%"></i>
+            <i class="${bw.trim()}" style="--w:${Math.max(6, b / max * 100)}%"></i>
+          </div>
+        </div>
+        <div class="num right${bw}">${fb}</div>
+      </div>`;
+    }).join("")}</div>`);
+
+  if (!duo.events.length) {
+    push("night", "end", "0", `
+      <p class="kicker">Am selben Ort</p>
+      <h2 class="poster">Nie</h2>
+      <p class="lede">Kein Treffen, das Ort und Zeit gleichzeitig hergibt. Ihr habt parallel gelebt, nicht am selben Tisch.</p>
+      <p class="fine">Gezählt hätte ein Glas von ${esc(A.name)} innerhalb von fünf Stunden und ein paar hundert Metern von einem Glas von ${esc(B.name)}.</p>`);
+  } else {
+    const first = duo.events[0];
+    const last = duo.events[duo.events.length - 1];
+    const wild = duo.events.reduce((a, b) => (a.aCount + a.bCount >= b.aCount + b.bCount ? a : b));
+    push("neon", "end", String(duo.events.length), `
+      <p class="kicker">Am selben Ort</p>
+      <p class="mega" data-count="${duo.events.length}">0</p>
+      <p class="lede">Treffen. Dieselbe Zeit, derselbe Ort. ${pct(duo.syncA)} der Runden von ${esc(A.name)}, ${pct(duo.syncB)} der Runden von ${esc(B.name)}.</p>
+      <p class="fine">Vom ${esc(fmtDate(first.start))} bis ${esc(fmtDate(last.start))}. Ein Treffen zählt, wenn innerhalb von fünf Stunden ein Glas weniger als ein paar hundert Meter neben dem anderen stand. Dieselbe Straße zählt mit.</p>`);
+
+    const fp = presentAddress(first.raw);
+    const originBits = [];
+    if (first.drinksA.includes(A.drinks[0])) originBits.push(`Für ${A.name} ist das auch das erste Glas der ganzen Chronik.`);
+    if (first.drinksB.includes(B.drinks[0])) originBits.push(`Für ${B.name} ist das auch das erste Glas der ganzen Chronik.`);
+    const wait = Math.abs(first.firstA - first.firstB) / 60000;
+    const opener = first.firstA <= first.firstB ? A.name : B.name;
+    const timing = wait <= 8
+      ? "Die ersten Gläser stehen quasi gleichzeitig."
+      : `${opener} scannt das erste Glas an diesem Ort, ${fmtMinutes(wait)} früher.`;
+    push("night", "end", "Eins", `
+      <p class="kicker">Das erste Mal</p>
+      <h2 class="title italic">${esc(fmtDate(first.start))}</h2>
+      <p class="lede">${esc(fp.line1)}${fp.line2 ? ", " + esc(fp.line2) : ""}.</p>
+      <p class="fine">${esc(A.name)}: ${esc(typeSentence(first.drinksA))}. ${esc(B.name)}: ${esc(typeSentence(first.drinksB))}. ${esc(timing)} ${esc(originBits.join(" "))}</p>`);
+
+    const topPlace = duo.places[0];
+    const shown = presentAddress(topPlace.raw);
+    const restPlaces = duo.places.slice(1, 4).map((pl) => {
+      const view = presentAddress(pl.raw);
+      return `<li><span>${esc(view.line1)}</span><b>${fmt(pl.n)}</b></li>`;
+    }).join("");
+    push("amber", "end", "Ort", `
+      <p class="kicker">Euer Ort</p>
+      <h2 class="poster">${esc(shown.line1)}</h2>
+      <p class="lede">${esc(shown.line2 || "")}. ${fmt(topPlace.n)} ${topPlace.n === 1 ? "Treffen" : "Treffen"}, ${fmt(topPlace.drinks)} Gläser zu zweit.</p>
+      ${restPlaces ? `<ol class="podium">${restPlaces}</ol>` : ""}`);
+
+    if (duo.abroad.length) {
+      const one = duo.abroad.length === 1;
+      push("hop", "end", one ? duo.abroad[0].name : String(duo.abroad.length), `
+        <p class="kicker">Nicht zu Hause</p>
+        <h2 class="${one ? "poster" : "mega"}">${one ? esc(duo.abroad[0].name) : duo.abroad.length}</h2>
+        <p class="lede">${one
+          ? `${fmt(duo.abroad[0].n)} ${duo.abroad[0].n === 1 ? "Treffen" : "Treffen"} in ${esc(duo.abroad[0].country || "der Ferne")}.`
+          : "Orte, an denen ihr zusammen woanders wart."}</p>
+        ${duo.abroad.length > 1 ? `<ol class="podium">${duo.abroad.slice(0, 5).map((c) => `<li><span>${esc(c.name)}</span><b>${fmt(c.n)}</b></li>`).join("")}</ol>` : ""}`);
+    }
+
+    let film = "";
+    let year = null;
+    for (const e of duo.events) {
+      const y = berlin(e.start).year;
+      if (y !== year) { film += `<div class="year-chip">${y}</div>`; year = y; }
+      const place = presentAddress(e.raw);
+      film += `<article class="night">
+        <div class="when">${esc(fmtDayShort(e.start))}</div>
+        <div class="where">${esc(place.line1)}</div>
+        <div class="fine">${esc(place.line2 || "")}</div>
+        <div class="who">${esc(A.name)} ${fmt(e.aCount)} · ${esc(B.name)} ${fmt(e.bCount)}</div>
+      </article>`;
+    }
+    push("stout", "start", "Film", `
+      <p class="kicker">Jedes einzelne Treffen</p>
+      <p class="lede">Wischen. ${fmt(duo.events.length)} Treffen, an denen Ort und Uhrzeit gleichzeitig gestimmt haben.</p>
+      <div class="hscroll">${film}</div>`, (root) => {
+      const sc = root.querySelector(".hscroll");
+      if (!sc) return;
+      sc.addEventListener("wheel", (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          sc.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }
+      }, { passive: false });
+    });
+
+    const wp = presentAddress(wild.raw);
+    const wildN = wild.aCount + wild.bCount;
+    const heavy = wild.aCount >= wild.bCount ? A : B;
+    const light = heavy === A ? B : A;
+    const heavyN = heavy === A ? wild.aCount : wild.bCount;
+    const lightN = light === A ? wild.aCount : wild.bCount;
+    const wildLine = heavyN / wildN >= 0.8
+      ? `${heavy.name} hat an diesem Tresen eine eigene Liga aufgemacht. ${light.name} war dabei, mit ${fmt(lightN)} ${lightN === 1 ? "Glas" : "Gläsern"}.`
+      : wildN >= 20
+        ? "Das ist keine Verabredung. Das ist eine Expedition."
+        : wildN >= 12
+          ? "Irgendwer hat „eine Runde noch“ gesagt. Mehrmals."
+          : "Euer dichtestes Treffen.";
+    push("wine", "end", String(wildN), `
+      <p class="kicker">Die größte gemeinsame Runde</p>
+      <p class="mega" data-count="${wildN}">0</p>
+      <p class="lede">Gläser zusammen, am ${esc(fmtDate(wild.start))}, ${esc(wp.line1)}${wp.line2 ? ", " + esc(wp.line2) : ""}. ${esc(wildLine)}</p>
+      <p class="fine">${esc(A.name)} ${fmt(wild.aCount)}: ${esc(typeSentence(wild.drinksA))}. ${esc(B.name)} ${fmt(wild.bCount)}: ${esc(typeSentence(wild.drinksB))}.</p>`);
+
+    const waits = duo.events.map((e) => (e.firstB - e.firstA) / 60000);
+    const aFirst = waits.filter((w) => w > 8).length;
+    const bFirst = waits.filter((w) => w < -8).length;
+    const ties = duo.events.length - aFirst - bFirst;
+    const med = median(waits.filter((w) => Math.abs(w) > 8).map((w) => Math.abs(w)));
+    let who = "Gleichauf";
+    let whoLine = "Ihr fangt euch gegenseitig an. Niemand ist der Plan, niemand ist der Zufall.";
+    if (ties >= aFirst && ties >= bFirst && ties >= duo.events.length * 0.4) {
+      who = "Gleichzeitig";
+      whoLine = "Meistens steht das erste Glas fast zur selben Minute. Niemand muss den anderen holen.";
+    } else if (aFirst > bFirst + 2 && aFirst > bFirst * 1.35) {
+      who = A.name;
+      whoLine = `${A.name} stellt das erste Glas öfter auf den Tisch.`;
+    } else if (bFirst > aFirst + 2 && bFirst > aFirst * 1.35) {
+      who = B.name;
+      whoLine = `${B.name} stellt das erste Glas öfter auf den Tisch.`;
+    }
+    push("foam", "end", "Los", `
+      <p class="kicker">Wer die Runde aufmacht</p>
+      <h2 class="${nameClass(who)}">${esc(who)}</h2>
+      <p class="lede">${esc(whoLine)} ${fmt(aFirst)} Mal ${esc(A.name)}, ${fmt(bFirst)} Mal ${esc(B.name)}${ties ? `, ${fmt(ties)} Mal quasi gleichzeitig` : ""}.</p>
+      <p class="fine">${med == null ? "" : `Wenn ihr nicht gleichzeitig anfangt, liegen im Median ${esc(fmtMinutes(med))} dazwischen. `}Gemessen am ersten Glas, das wirklich am selben Ort stand.</p>`);
+  }
+
+  if (duo.miss) {
+    const pa = presentAddress(duo.miss.da.raw);
+    const pb = presentAddress(duo.miss.db.raw);
+    push("night", "end", "Fast", `
+      <p class="kicker">Fast</p>
+      <h2 class="poster">${esc(fmtMeters(duo.miss.dist))}</h2>
+      <p class="lede">${esc(fmtMinutes(duo.miss.dt / 60000))} auseinander. ${esc(pa.line1)} und ${esc(pb.line1)}.</p>
+      <p class="fine">${esc(fmtDate(duo.miss.da.t))}. Nah genug für einen Zufall, weit genug für zwei getrennte Rechnungen.</p>`);
+  }
+
+  const div = divergence(A, B);
+  const onlyA = A.types.filter((t) => !B.typeMap.has(t.type)).slice(0, 3);
+  const onlyB = B.types.filter((t) => !A.typeMap.has(t.type)).slice(0, 3);
+  const col = (person) => `<div><h3>${esc(person.name)}</h3>${receiptHTML(person.types.slice(0, 4))}</div>`;
+  push("kolsch", "start", "Geschmack", `
+    <p class="kicker">Zwei Karten</p>
+    <div class="taste">${col(A)}${col(B)}</div>
+    <p class="lede">${div ? `${esc(div.leader.name)} und ${esc(displayType(div.t))}: ${pct(div.leadShare)} aller Gläser. Bei ${esc(div.other.name)} sind es ${pct(div.otherShare)}.` : ""}</p>
+    <p class="fine">${onlyA.length ? `Nur ${esc(A.name)}: ${onlyA.map((t) => esc(displayType(t.type))).join(", ")}. ` : ""}${onlyB.length ? `Nur ${esc(B.name)}: ${onlyB.map((t) => esc(displayType(t.type))).join(", ")}.` : ""}</p>`);
+
+  if (duo.events.length && (duo.soloA != null || duo.soloB != null)) {
+    push("stout", "end", "Tempo", `
+      <p class="kicker">Allein, und mit dem anderen</p>
+      <h2 class="title italic">Das Tempo</h2>
+      <p class="lede">${esc(paceLine(A.name, duo.soloA, duo.togetherA))}</p>
+      <p class="lede">${esc(paceLine(B.name, duo.soloB, duo.togetherB))}</p>
+      <p class="fine">Verglichen werden ganze Runden, die ein Treffen enthalten, mit Runden, die ihr allein getrunken habt.</p>`);
+  }
+
+  const chem = chemistry(A, B, duo);
+  const stat = (n, label) => `<div class="year-stat"><b>${esc(label)}</b><strong>${esc(String(n))}</strong></div>`;
+  push("stout", "center", chem.title, `
+    <p class="kicker">Beer With Me · Wrapped</p>
+    <h2 class="poster">${esc(A.name)} <span class="italic">×</span> ${esc(B.name)}</h2>
+    <p class="title italic">${esc(chem.title)}</p>
+    <div class="year-row">
+      ${stat(fmt(duo.events.length), "Treffen")}
+      ${stat(A.persona.title, A.name)}
+      ${stat(B.persona.title, B.name)}
+    </div>
+    <p class="lede">${esc(chem.line)}</p>
+    <p class="fine">${esc(A.name)}, abgefüllt als ${esc(A.persona.title)}. ${esc(B.name)}, abgefüllt als ${esc(B.persona.title)}. Gerechnet für ${esc(scopePhrase())}, auf diesem Gerät. Nichts wurde hochgeladen.</p>
+    <div class="actions">
+      <button type="button" class="solid" id="replay">Nochmal von vorn</button>
+      <button type="button" id="exit">Andere Dateien</button>
+    </div>`, (root) => {
+    root.querySelector("#replay").onclick = (e) => { e.stopPropagation(); goTo(0, -1); };
+    root.querySelector("#exit").onclick = (e) => { e.stopPropagation(); exitToLoader(); };
+  });
+}
+
+let selectedYear = "all";
+let slides = [];
+let chapters = [];
+let index = -1;
+let soundOn = false;
+let audioCtx = null;
+
+const loader = document.getElementById("loader");
+const showEl = document.getElementById("show");
+const slideEl = document.getElementById("slide");
+const chaptersEl = document.getElementById("chapters");
+const posEl = document.getElementById("pos");
+const fillEl = document.getElementById("progress-fill");
+const errEl = document.getElementById("err");
+const goBtn = document.getElementById("go");
+const curtain = document.getElementById("curtain");
+
+function applyTheme(name, accent, accentDark) {
+  const t = THEMES[name] || THEMES.stout;
+  document.documentElement.style.setProperty("--bg", t.bg);
+  document.documentElement.style.setProperty("--ink", t.ink);
+  document.documentElement.style.setProperty("--accent", t.light ? (accentDark || t.accent) : (accent || t.accent));
+  document.body.classList.toggle("light", t.light);
+}
+function clink() {
+  if (!soundOn) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  audioCtx = audioCtx || new Ctx();
+  const t = audioCtx.currentTime;
+  const g = audioCtx.createGain();
+  g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  for (const [freq, type] of [[1680, "sine"], [2140, "triangle"]]) {
+    const o = audioCtx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.35, t + 0.18);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 0.45);
+  }
+}
+function animateCounts(root) {
+  root.querySelectorAll("[data-count]").forEach((node) => {
+    const target = Number(node.dataset.count);
+    const decimals = Number(node.dataset.decimals || 0);
+    const render = (n) => {
+      node.textContent = decimals ? fmt1(n) : fmt(Math.round(n));
+    };
+    if (reduced) { render(target); return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / 900);
+      const e = 1 - (1 - p) ** 3;
+      render(target * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function renderChrome() {
+  const s = slides[index];
+  posEl.textContent = `${String(index + 1).padStart(2, "0")}  /  ${String(slides.length).padStart(2, "0")}`;
+  fillEl.style.width = `${((index + 1) / slides.length) * 100}%`;
+  chaptersEl.querySelectorAll("button").forEach((btn) => {
+    btn.classList.toggle("on", slides[Number(btn.dataset.i)].chapter === s.chapter);
+  });
+}
+function goTo(i, dir) {
+  if (!slides.length) return;
+  if (i >= slides.length) {
+    slideEl.firstElementChild?.classList.remove("bump");
+    void slideEl.firstElementChild?.offsetWidth;
+    slideEl.firstElementChild?.classList.add("bump");
+    return;
+  }
+  if (i < 0 || i === index) return;
+  index = i;
+  const s = slides[i];
+  applyTheme(s.theme, s.accent, s.accentDark);
+  slideEl.innerHTML = `<div class="frame ${s.align || "end"} ${dir < 0 ? "in-prev" : "in-next"}">${s.ghost ? `<div class="ghost" aria-hidden="true">${esc(s.ghost)}</div>` : ""}${s.html}</div>`;
+  slideEl.scrollTop = 0;
+  renderChrome();
+  animateCounts(slideEl);
+  s.onShow?.(slideEl);
+  if (dir) clink();
+}
+function exitToLoader() {
+  showEl.hidden = true;
+  loader.hidden = false;
+  applyTheme("stout");
+  document.title = "Beer With Me Wrapped";
+  goBtn.disabled = false;
+  refreshGo();
+  index = -1;
+}
+
+function scopePhrase() {
+  return selectedYear === "all" ? "die ganze Chronik" : String(selectedYear);
+}
+function recordYear(row) {
+  const t = Date.parse(row && row.timestamp);
+  if (!Number.isFinite(t)) return null;
+  return berlin(t).year;
+}
+function filterRecords(records, year) {
+  if (year === "all") return records;
+  const y = Number(year);
+  return records.filter((row) => recordYear(row) === y);
+}
+function availableYears() {
+  const years = new Set();
+  for (const slot of [slotA, slotB]) {
+    if (!slot.state.records) continue;
+    for (const row of slot.state.records) {
+      const y = recordYear(row);
+      if (y) years.add(y);
+    }
+  }
+  return [...years].sort((a, b) => a - b);
+}
+function renderYearPills() {
+  const years = availableYears();
+  const host = document.getElementById("year-switch");
+  const boxes = [document.getElementById("year-pills"), document.getElementById("year-pills-show")];
+  if (!years.length) {
+    host.hidden = true;
+    selectedYear = "all";
+    boxes.forEach((box) => { box.innerHTML = ""; });
+    return;
+  }
+  if (selectedYear !== "all" && !years.includes(Number(selectedYear))) selectedYear = "all";
+  host.hidden = false;
+  const html = ["all", ...years].map((y) => {
+    const on = String(y) === String(selectedYear);
+    return `<button type="button" class="${on ? "is-on" : ""}" role="radio" aria-checked="${on}" data-year="${y}">${y === "all" ? "Alles" : y}</button>`;
+  }).join("");
+  boxes.forEach((box) => {
+    box.innerHTML = html;
+    box.querySelectorAll("button").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        chooseYear(btn.dataset.year);
+      };
+    });
+  });
+}
+function chooseYear(year) {
+  if (String(year) === String(selectedYear)) return;
+  const previous = selectedYear;
+  selectedYear = String(year);
+  renderYearPills();
+  if (showEl.hidden) return;
+  if (!startWrapped()) {
+    selectedYear = previous;
+    renderYearPills();
+  }
+}
+
+function buildSlides(people) {
+  const out = [];
+  const soloKicker = selectedYear === "all" ? "Beer With Me · Wrapped" : String(selectedYear);
+  if (people.length === 1) {
+    addPersonSlides(out, people[0], 0, soloKicker);
+    const p = people[0];
+    out.push({
+      theme: "stout", chapter: p.name, align: "center", ghost: p.persona.title,
+      accent: "#ffb20a", accentDark: "#9a3412",
+      html: `<p class="kicker">Das war die Runde</p>
+        <h2 class="poster">${esc(p.name)}</h2>
+        <p class="title italic">${esc(p.persona.title)}</p>
+        <p class="lede">${fmt(p.total)} Gläser, ${fmt1(p.liters)} Liter, ${fmt(p.venues.length)} Orte.</p>
+        <p class="fine">Gerechnet für ${esc(scopePhrase())}, auf diesem Gerät. Nichts wurde hochgeladen.</p>
+        <div class="actions">
+          <button type="button" class="solid" id="replay">Nochmal von vorn</button>
+          <button type="button" id="exit">Andere Dateien</button>
+        </div>`,
+      onShow(root) {
+        root.querySelector("#replay").onclick = (e) => { e.stopPropagation(); goTo(0, -1); };
+        root.querySelector("#exit").onclick = (e) => { e.stopPropagation(); exitToLoader(); };
+      }
+    });
+  } else {
+    const yearBit = selectedYear === "all" ? "" : ` · ${selectedYear}`;
+    addPersonSlides(out, people[0], 0, `Kapitel 1 · ${people[0].name}${yearBit}`);
+    addPersonSlides(out, people[1], 1, `Kapitel 2 · ${people[1].name}${yearBit}`);
+    addDuoSlides(out, people[0], people[1], analyzeDuo(people[0], people[1]));
+  }
+  return out;
+}
+
+function guessName(filename) {
+  let n = filename.replace(/\.json$/i, "");
+  n = n.replace(/history[_-]?all/ig, "").replace(/beer[_-]?with[_-]?me/ig, "");
+  n = n.replace(/[_-]+/g, " ").trim();
+  if (!n) return "";
+  return n.replace(/\p{L}+/gu, (w) => w.charAt(0).toLocaleUpperCase("de") + w.slice(1));
+}
+
+function bindSlot(root) {
+  const input = root.querySelector('input[type="file"]');
+  const drop = root.querySelector(".drop");
+  const title = drop.querySelector(".drop-title");
+  const sub = drop.querySelector(".drop-sub");
+  const state = { records: null };
+  async function take(file) {
+    errEl.textContent = "";
+    try {
+      const data = JSON.parse(await file.text());
+      state.records = extract(data);
+      title.textContent = file.name.replace(/\.json$/i, "");
+      sub.textContent = `${fmt(state.records.length)} Gläser`;
+      root.classList.add("ready");
+      const nameInput = root.querySelector(".name");
+      if (!nameInput.value.trim()) {
+        const guess = guessName(file.name);
+        if (guess) nameInput.value = guess;
+      }
+    } catch (error) {
+      state.records = null;
+      root.classList.remove("ready");
+      title.textContent = "Noch einmal";
+      sub.textContent = "das war kein Verlauf";
+      errEl.textContent = `${file.name}: ${error.message || "Datei unlesbar."}`;
+    }
+    refreshGo();
+  }
+  input.addEventListener("change", () => {
+    if (input.files && input.files[0]) take(input.files[0]);
+    input.value = "";
+  });
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => {
+    e.preventDefault();
+    drop.classList.add("hot");
+  }));
+  drop.addEventListener("dragleave", () => drop.classList.remove("hot"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("hot");
+    const files = [...e.dataTransfer.files];
+    if (!files.length) return;
+    take(files[0]);
+    if (files[1] && root.id === "card-a" && !slotB.state.records) slotB.take(files[1]);
+  });
+  return { root, state, take };
+}
+const slotA = bindSlot(document.getElementById("card-a"));
+const slotB = bindSlot(document.getElementById("card-b"));
+
+function refreshGo() {
+  const n = [slotA, slotB].filter((s) => s.state.records).length;
+  goBtn.disabled = n === 0;
+  goBtn.textContent = n > 1 ? "Zusammen einschenken" : "Einschenken";
+  renderYearPills();
+}
+function peopleFromSlots() {
+  const out = [];
+  const skipped = [];
+  for (const slot of [slotA, slotB]) {
+    if (!slot.state.records) continue;
+    const typed = slot.root.querySelector(".name").value.trim();
+    const name = typed || (out.length ? "Person 2" : "Du");
+    const records = filterRecords(slot.state.records, selectedYear);
+    if (!records.length) {
+      skipped.push(name);
+      continue;
+    }
+    out.push({ name, records });
+  }
+  if (out.length === 2 && out[0].name.toLocaleLowerCase("de") === out[1].name.toLocaleLowerCase("de")) out[1].name += " II";
+  if (out.length === 1 && skipped.length) {
+    out[0].yearNote = `${skipped.join(" und ")} hat ${selectedYear} nichts eingescannt.`;
+  }
+  return out;
+}
+function startWrapped() {
+  errEl.textContent = "";
+  const opening = showEl.hidden;
+  try {
+    const people = peopleFromSlots().map((p) => {
+      const person = analyze(p.records, p.name);
+      if (p.yearNote) person.yearNote = p.yearNote;
+      return person;
+    });
+    if (!people.length) {
+      throw new Error(selectedYear === "all"
+        ? "Keine Gläser in den Dateien."
+        : `In ${selectedYear} steht kein Glas in den Dateien.`);
+    }
+    slides = buildSlides(people);
+    chapters = [];
+    slides.forEach((s, i) => {
+      if (!chapters.some((c) => c.name === s.chapter)) chapters.push({ name: s.chapter, index: i });
+    });
+    chaptersEl.innerHTML = chapters.length > 1
+      ? chapters.map((c) => `<button type="button" data-i="${c.index}">${esc(c.name)}</button>`).join("")
+      : "";
+    chaptersEl.querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => goTo(Number(btn.dataset.i), Number(btn.dataset.i) > index ? 1 : -1);
+    });
+    const names = people.length === 2 ? `${people[0].name} × ${people[1].name}` : people[0].name;
+    document.title = selectedYear === "all" ? `Wrapped · ${names}` : `Wrapped · ${names} · ${selectedYear}`;
+    if (opening) {
+      loader.hidden = true;
+      showEl.hidden = false;
+      if (!reduced) {
+        curtain.hidden = false;
+        curtain.classList.remove("run");
+        void curtain.offsetWidth;
+        curtain.classList.add("run");
+        setTimeout(() => { curtain.hidden = true; curtain.classList.remove("run"); }, 820);
+      }
+    }
+    index = -1;
+    goTo(0, 1);
+    return true;
+  } catch (error) {
+    errEl.textContent = error.message || "Das hat sich verschluckt.";
+    if (opening) {
+      goBtn.disabled = false;
+      refreshGo();
+    }
+    return false;
+  }
+}
+
+goBtn.addEventListener("click", () => {
+  goBtn.disabled = true;
+  if (!startWrapped()) {
+    goBtn.disabled = false;
+    refreshGo();
+  }
+});
+
+document.getElementById("close").onclick = () => exitToLoader();
+document.getElementById("sound").onclick = (e) => {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  e.currentTarget.textContent = soundOn ? "Ton an" : "Ton aus";
+  e.currentTarget.setAttribute("aria-pressed", String(soundOn));
+  if (soundOn) clink();
+};
+document.getElementById("prev").onclick = (e) => { e.stopPropagation(); goTo(index - 1, -1); };
+document.getElementById("next").onclick = (e) => { e.stopPropagation(); goTo(index + 1, 1); };
+slideEl.addEventListener("click", (e) => {
+  if (e.target.closest("button, a, input, .hscroll")) return;
+  const rect = slideEl.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  if (x < rect.width * 0.28) goTo(index - 1, -1);
+  else goTo(index + 1, 1);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea")) return;
+  if (showEl.hidden) return;
+  if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); goTo(index + 1, 1); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); goTo(index - 1, -1); }
+  else if (e.key === "Home") goTo(0, -1);
+  else if (e.key === "End") goTo(slides.length - 1, 1);
+  else if (e.key === "Escape") exitToLoader();
+  else if (e.key >= "1" && e.key <= "9" && chapters[Number(e.key) - 1]) {
+    const target = chapters[Number(e.key) - 1].index;
+    goTo(target, target > index ? 1 : -1);
+  }
+});
+let touchX = null;
+slideEl.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+slideEl.addEventListener("touchend", (e) => {
+  if (touchX == null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) goTo(index + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  touchX = null;
+}, { passive: true });
+["dragover", "drop"].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
+
+const canvas = document.getElementById("bubbles");
+const ctx = canvas.getContext("2d");
+const bubbles = Array.from({ length: 28 }, () => ({
+  x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 7,
+  s: 0.08 + Math.random() * 0.28, w: Math.random() * Math.PI * 2
+}));
+function sizeCanvas() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function drawBubbles() {
+  if (!reduced && !document.hidden) {
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    const light = document.body.classList.contains("light");
+    ctx.lineWidth = 1;
+    for (const b of bubbles) {
+      b.y -= b.s / 700;
+      b.w += 0.008;
+      if (b.y < -0.05) { b.y = 1.04; b.x = Math.random(); }
+      ctx.beginPath();
+      ctx.arc((b.x + Math.sin(b.w) * 0.015) * w, b.y * h, b.r, 0, Math.PI * 2);
+      ctx.strokeStyle = light ? "rgba(80,40,10,.16)" : "rgba(255,214,150,.28)";
+      ctx.stroke();
+    }
+  }
+  requestAnimationFrame(drawBubbles);
+}
+sizeCanvas();
+window.addEventListener("resize", sizeCanvas);
+if (!reduced) drawBubbles();
+</script>
+</body>
+</html>
