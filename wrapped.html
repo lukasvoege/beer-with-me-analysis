@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Beer With Me Wrapped</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍺</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,7 @@
     --stout: #16100c;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; height: 100%; height: 100dvh; }
   body {
     font-family: Sora, "Avenir Next", "Segoe UI", sans-serif;
     background: var(--bg);
@@ -25,9 +25,10 @@
     transition: background .45s ease, color .45s ease;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
   button, input { font: inherit; color: inherit; }
-  button { cursor: pointer; }
+  button { cursor: pointer; touch-action: manipulation; }
   ::selection { background: var(--accent); color: #1c120c; }
   #grain {
     position: fixed; inset: -20%; pointer-events: none; z-index: 8; opacity: .22;
@@ -103,7 +104,10 @@
   }
   .drop:hover, .drop.hot { transform: translateY(-3px) scale(1.02); border-color: var(--accent); }
   .person-card.ready .drop { border-style: solid; border-color: var(--accent); }
-  .drop-title { font-family: Fraunces, serif; font-size: 1.35rem; line-height: 1.15; }
+  .drop-title {
+    font-family: Fraunces, serif; font-size: 1.35rem; line-height: 1.15;
+    max-width: 100%; overflow-wrap: anywhere;
+  }
   .drop-sub { font-size: .82rem; opacity: .62; letter-spacing: .04em; }
   .name {
     width: min(320px, 100%);
@@ -136,31 +140,39 @@
   button.go:hover:not(:disabled) { transform: translateY(-2px); }
   button.go:disabled { opacity: .35; cursor: not-allowed; }
   .err { min-height: 1.3em; margin: 0; color: #ffb4a8; font-size: .92rem; text-align: center; }
-  #show { height: 100%; }
-  #chrome {
-    position: absolute; top: 0; left: 0; right: 0; z-index: 6;
-    padding: 16px 22px 0;
-    display: flex; flex-direction: column; gap: 10px;
-    pointer-events: none;
+  #show {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
   }
-  #chrome button, #chrome nav, #chrome .year-pills { pointer-events: auto; }
+  #chrome {
+    position: relative;
+    flex: none;
+    z-index: 6;
+    padding: calc(16px + env(safe-area-inset-top)) 22px 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
   .progress {
     height: 3px; border-radius: 99px; overflow: hidden;
     background: color-mix(in srgb, currentColor 16%, transparent);
   }
   .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .35s ease; }
-  .chrome-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .chapters { display: flex; flex-wrap: wrap; gap: 14px; }
+  .chrome-row { display: flex; justify-content: space-between; align-items: center; gap: 12px 18px; }
+  .chapters {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    min-width: 0;
+  }
   .chapters button, .chrome-actions button, #pos {
     background: none; border: none; padding: 0;
     font-family: Sora, sans-serif; font-size: .74rem; letter-spacing: .14em;
-    text-transform: uppercase; opacity: .5;
+    text-transform: uppercase; opacity: .55;
+    white-space: nowrap; flex-shrink: 0;
   }
   .chapters button.on { opacity: 1; }
-  .chrome-actions { display: flex; gap: 14px; align-items: center; }
+  .chrome-actions { display: flex; gap: 14px; align-items: center; flex-shrink: 0; }
   .chrome-actions button { cursor: pointer; }
   .chrome-actions button:hover, .chapters button:hover { opacity: 1; }
-  #pos { opacity: .7; letter-spacing: .08em; }
+  #pos { opacity: .72; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
   .year-switch { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .year-switch[hidden] { display: none !important; }
   .year-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -176,6 +188,8 @@
     text-transform: uppercase;
     cursor: pointer;
     opacity: .72;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .year-pills button.is-on {
     background: var(--ink);
@@ -183,12 +197,13 @@
     border-color: transparent;
     opacity: 1;
   }
+  #slide-wrap { position: relative; flex: 1; min-height: 0; }
   #slide { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
   .frame {
     min-height: 100%;
     display: flex; flex-direction: column; justify-content: flex-end;
     gap: 12px;
-    padding: 118px 7vw 64px;
+    padding: 24px 7vw calc(56px + env(safe-area-inset-bottom));
     position: relative;
     overflow: hidden;
   }
@@ -241,7 +256,7 @@
     max-width: 40em; margin: 0;
   }
   .edge {
-    position: absolute; top: 64px; bottom: 0; width: 12%;
+    position: absolute; top: 0; bottom: 0; width: 12%;
     z-index: 5; border: 0; background: transparent; color: transparent;
   }
   .edge.right { right: 0; cursor: e-resize; }
@@ -442,16 +457,79 @@
     100% { transform: scaleY(1); opacity: 0; }
   }
   @media (max-width: 760px) {
+    #loader { padding: calc(28px + env(safe-area-inset-top)) 20px calc(44px + env(safe-area-inset-bottom)); }
+    #loader h1 { font-size: clamp(3.6rem, 16vw, 6rem); }
+    .quiet { margin-bottom: 26px; }
+    .loader-grid { gap: 28px; }
+    .drop { width: min(192px, 60vw); padding: 18px; }
+    .loader-foot { margin-top: 28px; }
+
+    #chrome {
+      padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+      gap: 9px;
+    }
+    .chrome-row {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .chrome-actions {
+      width: 100%;
+      justify-content: flex-end;
+      gap: 16px;
+    }
+    #pos { margin-right: auto; }
+    .chapters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      gap: 16px;
+      padding: 2px 0;
+    }
+    .chapters:empty { display: none; }
+    .chapters::-webkit-scrollbar, #year-pills-show::-webkit-scrollbar { display: none; }
+    .chapters button, .chrome-actions button, #pos {
+      font-size: .7rem;
+      letter-spacing: .11em;
+      padding: 2px 0;
+    }
+    #year-pills-show {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      gap: 6px;
+      padding: 1px 0 2px;
+    }
+    #year-pills-show button {
+      padding: 5px 10px 6px;
+      font-size: .68rem;
+      letter-spacing: .08em;
+    }
+
     .loader-grid, .duo-nums, .vs, .taste { grid-template-columns: 1fr; }
     .h2h-row { gap: 8px; grid-template-columns: minmax(64px, 1fr) minmax(110px, 1.2fr) minmax(64px, 1fr); }
-    .h2h-row .num { font-size: 1.15rem; }
+    .h2h-row .num { font-size: 1.05rem; white-space: nowrap; }
     .vs .right { text-align: left; }
     .vs-mark { padding: 0; }
-    .receipt-row { grid-template-columns: 1fr auto; }
+    .receipt-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
     .receipt-row .track { grid-column: 1 / -1; grid-row: 2; }
-    .edge { width: 16%; }
-    .frame { padding: 112px 6vw 48px; }
-    .poster { max-width: none; }
+    .edge { width: 14%; }
+    .frame { padding: 18px 18px calc(32px + env(safe-area-inset-bottom)); gap: 10px; }
+    .mega { font-size: clamp(3.6rem, 15vw, 6.2rem); }
+    .poster { max-width: none; font-size: clamp(2.4rem, 9.5vw, 4.2rem); overflow-wrap: break-word; }
+    .title { max-width: none; font-size: clamp(1.9rem, 7vw, 3.2rem); }
+    .lede { font-size: clamp(1.2rem, 4.6vw, 1.65rem); }
+    .fine { font-size: .88rem; }
+    .heat { gap: 1.5px; height: 48px; }
+    .wdays { gap: 5px; height: min(210px, 30vh); min-height: 140px; }
+    .wday b { font-size: .95rem; }
+    .tarot { padding: 30px 20px 22px; }
+    .seal { width: 58px; height: 58px; font-size: 1.55rem; top: -18px; right: 16px; }
+    .year-row { gap: 14px 24px; }
+    .with-meta { gap: 16px 24px; }
+    .stein { width: 70px; height: 108px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -515,9 +593,11 @@
     </div>
     <div class="year-pills" id="year-pills-show" role="radiogroup" aria-label="Zeitraum"></div>
   </div>
-  <div id="slide" tabindex="-1" aria-live="polite"></div>
-  <button type="button" class="edge left" id="prev" aria-label="Zurück"></button>
-  <button type="button" class="edge right" id="next" aria-label="Weiter"></button>
+  <div id="slide-wrap">
+    <div id="slide" tabindex="-1" aria-live="polite"></div>
+    <button type="button" class="edge left" id="prev" aria-label="Zurück"></button>
+    <button type="button" class="edge right" id="next" aria-label="Weiter"></button>
+  </div>
 </section>
 <div id="curtain" hidden></div>
 <script>
@@ -1674,7 +1754,7 @@ function animateCounts(root) {
 }
 function renderChrome() {
   const s = slides[index];
-  posEl.textContent = `${String(index + 1).padStart(2, "0")}  /  ${String(slides.length).padStart(2, "0")}`;
+  posEl.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
   fillEl.style.width = `${((index + 1) / slides.length) * 100}%`;
   chaptersEl.querySelectorAll("button").forEach((btn) => {
     btn.classList.toggle("on", slides[Number(btn.dataset.i)].chapter === s.chapter);
@@ -1976,13 +2056,20 @@ document.addEventListener("keydown", (e) => {
     goTo(target, target > index ? 1 : -1);
   }
 });
-let touchX = null;
-slideEl.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+let touchX = null, touchY = null;
+slideEl.addEventListener("touchstart", (e) => {
+  if (e.target.closest(".hscroll")) { touchX = touchY = null; return; }
+  touchX = e.changedTouches[0].clientX;
+  touchY = e.changedTouches[0].clientY;
+}, { passive: true });
 slideEl.addEventListener("touchend", (e) => {
   if (touchX == null) return;
   const dx = e.changedTouches[0].clientX - touchX;
-  if (Math.abs(dx) > 50) goTo(index + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
-  touchX = null;
+  const dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    goTo(index + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  }
+  touchX = touchY = null;
 }, { passive: true });
 ["dragover", "drop"].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
 
